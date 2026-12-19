@@ -1,451 +1,444 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>تطبيق السائقين - MT GROUP</title>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap');
-        :root {
-            --bg-color: #0f172a; --card-bg: #1e293b; --accent-amber: #f59e0b;
-            --accent-green: #10b981; --accent-red: #ef4444; --accent-indigo: #6366f1;
-            --text-main: #f8fafc; --text-sub: #94a3b8; --border-color: #334155;
-        }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Tajawal', sans-serif; -webkit-tap-highlight-color: transparent; }
-        body { background-color: var(--bg-color); color: var(--text-main); padding: 12px; max-width: 480px; margin: 0 auto; direction: rtl; }
-        header { background-color: var(--card-bg); border: 1px solid var(--border-color); padding: 12px; border-radius: 14px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-        .logo-group { display: flex; align-items: center; gap: 8px; }
-        .logo-icon { background-color: var(--accent-amber); color: #000; width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 900; }
-        .header-title h1 { font-size: 13px; color: var(--accent-amber); font-weight: 800; }
-        .header-title p { font-size: 9px; color: var(--text-sub); }
-        .card { background-color: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
-        .card-header { font-size: 12px; font-weight: 800; color: var(--accent-amber); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
-        .form-group { margin-bottom: 10px; }
-        .form-group label { display: block; font-size: 11px; color: var(--text-sub); margin-bottom: 4px; font-weight: 600; }
-        .form-control { width: 100%; background-color: #0f172a; border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: 10px; font-size: 12px; outline: none; }
-        .btn-submit { width: 100%; background-color: var(--accent-amber); color: #000; border: none; padding: 11px; border-radius: 10px; font-weight: 800; font-size: 12px; cursor: pointer; margin-top: 4px; }
-        .btn-danger { background-color: var(--accent-red); color: #fff; }
-        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-        .stat-card { background-color: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: 10px; text-align: center; }
-        .stat-card p { font-size: 9px; color: var(--text-sub); margin-bottom: 2px; }
-        .stat-card h3 { font-size: 15px; font-weight: 800; color: var(--accent-amber); }
-        .file-upload-box { border: 2px dashed var(--border-color); border-radius: 10px; padding: 10px; text-align: center; cursor: pointer; margin-bottom: 8px; }
-        .file-upload-box input { display: none; }
-        .file-upload-box p { font-size: 10px; color: var(--text-sub); }
-        .timer-display { font-family: monospace; font-size: 20px; font-weight: 800; text-align: center; color: var(--accent-green); background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); padding: 10px; border-radius: 10px; margin-bottom: 10px; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MDT TAXI — تطبيق السائقين</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --bg: #070d19;
+      --card: #0f1b33;
+      --card-2: #162647;
+      --gold: #f5b700;
+      --gold-2: #ffd447;
+      --text: #f3f6fc;
+      --muted: #9fb0cc;
+      --ok: #16a34a;
+      --err: #dc2626;
+      --border: rgba(255,255,255,0.1);
+    }
+    * { box-sizing: border-box; font-family: 'Tajawal', sans-serif; }
+    body {
+      margin: 0;
+      background: linear-gradient(180deg, #060b14, var(--bg));
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .app { max-width: 520px; margin: 0 auto; display: grid; gap: 14px; }
+    .top {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: var(--gold); color: #091120; font-weight: 800;
+      display: grid; place-items: center; font-size: 16px;
+    }
+    .badge {
+      padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: rgba(22,163,74,0.16); color: #6ee7b7; border: 1px solid rgba(22,163,74,0.35);
+      white-space: nowrap;
+    }
+    .badge.off { background: rgba(220,38,38,0.16); color: #fca5a5; border-color: rgba(220,38,38,0.35); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+    .tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .tab {
+      background: var(--card-2); color: var(--muted); border: 1px solid var(--border);
+      padding: 10px; border-radius: 12px; font-weight: 700; cursor: pointer;
+    }
+    .tab.active { background: var(--gold); color: #091120; border-color: transparent; }
+    label { font-size: 13px; color: var(--muted); display: grid; gap: 6px; }
+    select, input {
+      width: 100%; background: #091224; color: var(--text);
+      border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; font-size: 14px;
+    }
+    .btn {
+      width: 100%; border: 0; border-radius: 12px; padding: 12px 14px;
+      font-weight: 800; font-size: 15px; cursor: pointer;
+    }
+    .btn-gold { background: var(--gold); color: #091120; }
+    .btn-red { background: var(--err); color: #fff; }
+    .btn-ghost { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .stat { background: var(--card-2); padding: 12px; border-radius: 12px; }
+    .stat small { color: var(--muted); display: block; }
+    .stat strong { font-size: 18px; color: var(--gold-2); }
+    .timer { font-size: 28px; font-weight: 800; text-align: center; letter-spacing: 1px; color: var(--gold-2); }
+    .preview { width: 100%; max-height: 180px; object-fit: cover; border-radius: 12px; border: 1px solid var(--border); display: none; }
+    .msg { padding: 10px 12px; border-radius: 12px; font-size: 13px; display: none; }
+    .msg.show { display: block; }
+    .msg.ok { background: rgba(22,163,74,0.18); color: #86efac; }
+    .msg.err { background: rgba(220,38,38,0.18); color: #fca5a5; }
+    .chat-box { max-height: 240px; overflow-y: auto; display: grid; gap: 8px; }
+    .bubble { padding: 10px 12px; border-radius: 12px; background: var(--card-2); font-size: 13px; }
+    .bubble.me { background: rgba(245,183,0,0.18); border: 1px solid rgba(245,183,0,0.35); }
+    .hidden { display: none !important; }
+  </style>
 </head>
 <body>
-
-    <header>
-        <div class="logo-group">
-            <div class="logo-icon">🚖</div>
-            <div class="header-title">
-                <h1>MT GROUP DRIVER</h1>
-                <p>بوابة السائقين والعمليات</p>
-            </div>
+  <div class="app">
+    <div class="top">
+      <div class="brand">
+        <div class="logo">MDT</div>
+        <div>
+          <div style="font-weight:800">MDT TAXI — السائقون</div>
+          <div id="driverSub" style="font-size:12px;color:var(--muted)">اتصال تلقائي بقاعدة البيانات</div>
         </div>
-        <span id="connStatus" style="font-size:9px; color:var(--accent-green);">🟢 متصل</span>
-    </header>
-
-    <div id="loginSection" class="card">
-        <div class="card-header">🔑 تسجيل دخول السائق</div>
-        <div class="form-group">
-            <label>اختر اسمك من القائمة:</label>
-            <select id="driverSelect" class="form-control"></select>
-        </div>
-        <button onclick="driverLogin()" class="btn-submit">دخول إلى لوحتي</button>
+      </div>
+      <div id="latencyBadge" class="badge off">جاري الاتصال...</div>
     </div>
 
-    <div id="driverDashboard" style="display:none;">
-        <div class="card">
-            <div class="card-header">
-                <span id="driverWelcomeTitle">مرحباً بالسائق</span>
-                <button onclick="driverLogout()" style="background:transparent; border:none; color:var(--accent-red); font-size:10px; cursor:pointer;">خروج ✕</button>
-            </div>
-            
-            <div id="startShiftBox">
-                <div class="form-group">
-                    <label>📷 صورة عداد بداية الوردية:</label>
-                    <div class="file-upload-box" onclick="document.getElementById('startOdoFile').click()">
-                        <p id="startFileLabel">اضغط لرفع صورة العداد أو التقاطها</p>
-                        <input type="file" id="startOdoFile" accept="image/*" capture="environment" onchange="handleImageUpload(event, 'start')">
-                    </div>
-                </div>
-                <button onclick="startShift()" class="btn-submit" style="background-color: var(--accent-green); color: #000;">🟢 بدء الوردية وتسجيل العداد</button>
-            </div>
+    <div id="toast" class="msg"></div>
 
-            <div id="activeShiftBox" style="display:none;">
-                <p style="font-size:11px; text-align:center; color:var(--accent-green); font-weight:700; margin-bottom:6px;">🟢 الوردية جارية الآن...</p>
-                <div id="liveTimer" class="timer-display">00:00:00</div>
-                
-                <div class="form-group">
-                    <label>📷 صورة عداد نهاية الوردية:</label>
-                    <div class="file-upload-box" onclick="document.getElementById('endOdoFile').click()">
-                        <p id="endFileLabel">اضغط لرفع صورة العداد عند الإنهاء</p>
-                        <input type="file" id="endOdoFile" accept="image/*" capture="environment" onchange="handleImageUpload(event, 'end')">
-                    </div>
-                </div>
-                <button onclick="endShift()" class="btn-submit btn-danger">🔴 إنهاء الوردية وتسجيل العداد</button>
-            </div>
-        </div>
-
-        <div class="stats-grid">
-            <div class="stat-card"><p>ساعات اليوم</p><h3 id="todayHoursVal">0 س</h3></div>
-            <div class="stat-card"><p>إجمالي الأسبوع</p><h3 id="weekHoursVal">0 س</h3></div>
-            <div class="stat-card"><p>الأجر المقدر</p><h3 id="salaryVal">0 ل.س</h3></div>
-            <div class="stat-card"><p>السلف المسحوبة</p><h3 id="advanceVal">0 ل.س</h3></div>
-        </div>
-
-        <div class="card">
-            <div class="card-header">💸 طلب سلفة نقدية أسبوعية</div>
-            <div class="form-group">
-                <input type="number" id="advanceAmountInput" placeholder="أدخل مبلغ السلفة (ل.س)" class="form-control">
-            </div>
-            <button onclick="requestAdvance()" class="btn-submit" style="background-color: var(--accent-indigo); color:#fff;">إرسال طلب السلفة للإدارة</button>
-        </div>
-
-        <div class="card">
-            <div class="card-header">💬 التواصل مع الإدارة</div>
-            <div id="chatMessagesBox" style="background:#0f172a; border:1px solid var(--border-color); border-radius:8px; padding:8px; height:100px; overflow-y:auto; font-size:10px; margin-bottom:8px;"></div>
-            <div style="display:flex; gap:6px;">
-                <input type="text" id="driverNoteInput" placeholder="اكتب رسالتك للإدارة..." class="form-control" style="margin-bottom:0;">
-                <button onclick="sendDriverNote()" class="btn-submit" style="width:auto; margin:0; padding:8px 12px; background:var(--accent-indigo); color:#fff;">إرسال</button>
-            </div>
-        </div>
+    <div id="loginCard" class="card">
+      <h3 style="margin:0">تسجيل دخول السائق</h3>
+      <label>اختر السيارة والشفت
+        <select id="slotSelect"></select>
+      </label>
+      <button class="btn btn-gold" onclick="loginDriver()">دخول إلى حسابي</button>
     </div>
 
-    <!-- Firebase SDKs -->
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
-    <script>
-        const firebaseConfig = {
-            apiKey: "AIzaSyBXmCRvDy30zwtI904kG_4VL9cPeSpUYJA",
-            authDomain: "mt-taxi-b608f.firebaseapp.com",
-            projectId: "mt-taxi-b608f",
-            storageBucket: "mt-taxi-b608f.firebasestorage.app",
-            messagingSenderId: "757032602654",
-            appId: "1:757032602654:web:715ba83f30367de5e0720f",
-            databaseURL: "https://mt-taxi-b608f-default-rtdb.firebaseio.com/"
+    <div id="workspace" class="hidden">
+      <div class="tabs" style="margin-bottom:12px">
+        <button class="tab active" data-tab="shift" onclick="switchTab('shift')">الوردية</button>
+        <button class="tab" data-tab="chat" onclick="switchTab('chat')">الدردشة</button>
+      </div>
+
+      <div id="tab-shift" class="card">
+        <div class="stats">
+          <div class="stat"><small>ساعات الأسبوع</small><strong id="weekHours">0.00</strong></div>
+          <div class="stat"><small>الأجر المقدر</small><strong id="estPay">0</strong></div>
+        </div>
+
+        <div id="activeShiftBox" class="card" style="background:var(--card-2)">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>الوردية نشطة الآن</strong>
+            <span id="shiftCarLabel" style="color:var(--gold-2);font-size:13px"></span>
+          </div>
+          <div id="liveTimer" class="timer">00:00:00</div>
+          <label>صورة عداد النهاية (إلزامية)
+            <input id="endPhotoInput" type="file" accept="image/*" capture="environment" onchange="handlePhoto(this,'end')" />
+          </label>
+          <img id="endPreview" class="preview" alt="عداد النهاية" />
+          <button class="btn btn-red" onclick="endShift()">إنهاء الوردية وحفظ الساعات</button>
+        </div>
+
+        <div id="startShiftBox" class="card" style="background:var(--card-2)">
+          <strong>بدء وردية جديدة</strong>
+          <label>صورة عداد البداية (إلزامية)
+            <input id="startPhotoInput" type="file" accept="image/*" capture="environment" onchange="handlePhoto(this,'start')" />
+          </label>
+          <img id="startPreview" class="preview" alt="عداد البداية" />
+          <button class="btn btn-gold" onclick="startShift()">بدء الوردية</button>
+        </div>
+
+        <button class="btn btn-ghost" onclick="logoutDriver()">تبديل السائق</button>
+      </div>
+
+      <div id="tab-chat" class="card hidden">
+        <h3 style="margin:0">ملاحظات ودردشة مع الإدارة</h3>
+        <div id="chatBox" class="chat-box"></div>
+        <div style="display:flex;gap:8px">
+          <input id="chatInput" type="text" placeholder="اكتب رسالتك..." />
+          <button class="btn btn-gold" style="width:auto;padding:0 18px" onclick="sendChat()">إرسال</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ROOT_PATH = "mdt_taxi";
+    const firebaseConfig = {
+      apiKey: "AIzaSyARradmuQgOYf5gvJaPY2NUXz3LgPeG_TI",
+      authDomain: "mdttaxi.firebaseapp.com",
+      databaseURL: "https://mdttaxi-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "mdttaxi",
+      storageBucket: "mdttaxi.firebasestorage.app",
+      messagingSenderId: "841601103678",
+      appId: "1:841601103678:web:3f8661d72603bea67f1e6f",
+      measurementId: "G-6RGJ6M7EJ3"
+    };
+
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const rootRef = db.ref(ROOT_PATH);
+
+    let state = { cars: {}, shifts: {}, activeShifts: {}, advances: {}, chat: {}, settings: { defaultRate: 1000 } };
+    let currentDriver = null;
+    let photos = { start: "", end: "" };
+    let timerInterval = null;
+
+    function showToast(text, type = "ok") {
+      const el = document.getElementById("toast");
+      el.textContent = text;
+      el.className = `msg show ${type}`;
+      setTimeout(() => { el.className = "msg"; }, 3500);
+    }
+
+    function monitorLatency() {
+      const badge = document.getElementById("latencyBadge");
+      db.ref(".info/connected").on("value", (snap) => {
+        if (!snap.val()) {
+          badge.textContent = "غير متصل";
+          badge.className = "badge off";
+          return;
+        }
+        const t0 = performance.now();
+        rootRef.child("settings/defaultRate").once("value").then(() => {
+          const ms = Math.max(1, Math.round(performance.now() - t0));
+          badge.textContent = `متصل • ${ms}ms`;
+          badge.className = "badge";
+        });
+      });
+    }
+
+    function getWeekKey(date = new Date()) {
+      const d = new Date(date);
+      const day = d.getDay();
+      const diff = (day + 1) % 7;
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() - diff);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function compressBase64(file, cb) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const maxW = 900;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          cb(canvas.toDataURL("image/jpeg", 0.65));
         };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
 
-        firebase.initializeApp(firebaseConfig);
-        const db = firebase.database();
+    function handlePhoto(input, kind) {
+      const file = input.files?.[0];
+      if (!file) return;
+      compressBase64(file, (b64) => {
+        photos[kind] = b64;
+        const img = document.getElementById(kind === "start" ? "startPreview" : "endPreview");
+        img.src = b64;
+        img.style.display = "block";
+      });
+    }
 
-        let currentDriver = JSON.parse(localStorage.getItem('mt_current_driver') || 'null');
-        let allCarsData = [];
-        let uploadedStartImg = "";
-        let uploadedEndImg = "";
-        let globalHourlyRate = 8500;
-
-        db.ref('settings/hourlyRate').on('value', (snap) => {
-            if (snap.exists()) globalHourlyRate = Number(snap.val()) || 8500;
-        });
-
-        db.ref('cars').on('value', (snapshot) => {
-            allCarsData = snapshot.val() ? Object.values(snapshot.val()) : [];
-            populateDriverSelect();
-            if (currentDriver) checkActiveShiftState();
-        });
-
-        function populateDriverSelect() {
-            const select = document.getElementById('driverSelect');
-            if (!select) return;
-            let driversList = [];
-            allCarsData.forEach(car => {
-                if (car.dayDriver?.name?.trim()) driversList.push({ name: car.dayDriver.name, car: car.plate, shift: 'نهاري' });
-                if (car.nightDriver?.name?.trim()) driversList.push({ name: car.nightDriver.name, car: car.plate, shift: 'ليلي' });
-            });
-            select.innerHTML = `<option value="">اختر اسمك...</option>` + driversList.map(d => `
-                <option value='${JSON.stringify(d)}'>${d.name} (${d.car} - ${d.shift})</option>
-            `).join('');
+    function buildSlots() {
+      const sel = document.getElementById("slotSelect");
+      const cars = state.cars || {};
+      const opts = [];
+      Object.entries(cars).forEach(([carId, car]) => {
+        if (car.dayDriver?.name) {
+          opts.push({ id: `${carId}_day`, carId, shift: "day", name: car.dayDriver.name, label: `${car.plate || carId} — نهاري (${car.dayDriver.name})` });
         }
-
-        if (currentDriver) {
-            document.getElementById('loginSection').style.display = 'none';
-            document.getElementById('driverDashboard').style.display = 'block';
-            document.getElementById('driverWelcomeTitle').innerText = `مرحباً: ${currentDriver.name} (${currentDriver.car})`;
-            startDriverDataListeners();
-            checkActiveShiftState();
+        if (car.nightDriver?.name) {
+          opts.push({ id: `${carId}_night`, carId, shift: "night", name: car.nightDriver.name, label: `${car.plate || carId} — ليلي (${car.nightDriver.name})` });
         }
+      });
+      sel.innerHTML = opts.length
+        ? opts.map(o => `<option value='${JSON.stringify(o)}'>${o.label}</option>`).join("")
+        : `<option value="">لا توجد سيارات مسجلة بعد</option>`;
+    }
 
-        function driverLogin() {
-            const val = document.getElementById('driverSelect').value;
-            if (!val) {
-                alert("الرجاء اختيار اسم السائق.");
-                return;
-            }
-            currentDriver = JSON.parse(val);
-            localStorage.setItem('mt_current_driver', JSON.stringify(currentDriver));
-            document.getElementById('loginSection').style.display = 'none';
-            document.getElementById('driverDashboard').style.display = 'block';
-            document.getElementById('driverWelcomeTitle').innerText = `مرحباً: ${currentDriver.name} (${currentDriver.car})`;
-            startDriverDataListeners();
-            checkActiveShiftState();
+    function loginDriver() {
+      const raw = document.getElementById("slotSelect").value;
+      if (!raw) return showToast("اختر سائقاً من القائمة", "err");
+      currentDriver = JSON.parse(raw);
+      localStorage.setItem("mdt_driver_session", JSON.stringify(currentDriver));
+      renderWorkspace();
+    }
+
+    function logoutDriver() {
+      currentDriver = null;
+      localStorage.removeItem("mdt_driver_session");
+      document.getElementById("workspace").classList.add("hidden");
+      document.getElementById("loginCard").classList.remove("hidden");
+      document.getElementById("driverSub").textContent = "اتصال تلقائي بقاعدة البيانات";
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+      ["shift", "chat"].forEach(k => document.getElementById(`tab-${k}`).classList.toggle("hidden", k !== name));
+    }
+
+    async function startShift() {
+      if (!currentDriver) return;
+      if (!photos.start) return showToast("يجب التقاط أو رفع صورة عداد البداية", "err");
+
+      const carLockRef = rootRef.child(`activeShifts/${currentDriver.carId}`);
+      const res = await carLockRef.transaction((curr) => {
+        if (curr && curr.driverKey !== currentDriver.id) return;
+        return {
+          carId: currentDriver.carId,
+          plate: state.cars?.[currentDriver.carId]?.plate || currentDriver.carId,
+          shift: currentDriver.shift,
+          driverKey: currentDriver.id,
+          driverName: currentDriver.name,
+          startTime: Date.now(),
+          startPhoto: photos.start
+        };
+      });
+
+      if (!res.committed) {
+        return showToast("السيارة في وردية نشطة مع سائق آخر حالياً", "err");
+      }
+      photos.start = "";
+      document.getElementById("startPreview").style.display = "none";
+      document.getElementById("startPhotoInput").value = "";
+      showToast("تم بدء الوردية بنجاح");
+    }
+
+    async function endShift() {
+      if (!currentDriver) return;
+      if (!photos.end) return showToast("يجب التقاط صورة عداد النهاية", "err");
+
+      const active = state.activeShifts?.[currentDriver.carId];
+      if (!active || active.driverKey !== currentDriver.id) {
+        return showToast("لا توجد وردية نشطة لهذا السائق", "err");
+      }
+
+      const endTime = Date.now();
+      const hours = Math.max(0.05, Number(((endTime - active.startTime) / 3600000).toFixed(2)));
+      const weekKey = getWeekKey(endTime);
+      const shiftId = rootRef.child("shifts").push().key;
+
+      const updates = {};
+      updates[`shifts/${shiftId}`] = {
+        id: shiftId,
+        carId: active.carId,
+        plate: active.plate,
+        shift: active.shift,
+        driverKey: active.driverKey,
+        driverName: active.driverName,
+        weekKey,
+        startTime: active.startTime,
+        endTime,
+        hours,
+        startPhoto: active.startPhoto,
+        endPhoto: photos.end,
+        endedBy: "driver"
+      };
+      updates[`activeShifts/${active.carId}`] = null;
+
+      await rootRef.update(updates);
+      photos.end = "";
+      document.getElementById("endPreview").style.display = "none";
+      document.getElementById("endPhotoInput").value = "";
+      showToast(`تم إنهاء الوردية وحفظ ${hours} ساعة`);
+    }
+
+    function updateTimer() {
+      clearInterval(timerInterval);
+      if (!currentDriver) return;
+      const active = state.activeShifts?.[currentDriver.carId];
+      const isMine = active && active.driverKey === currentDriver.id;
+      document.getElementById("activeShiftBox").classList.toggle("hidden", !isMine);
+      document.getElementById("startShiftBox").classList.toggle("hidden", isMine);
+      if (!isMine) return;
+
+      document.getElementById("shiftCarLabel").textContent = `${active.plate} (${active.shift === "day" ? "نهاري" : "ليلي"})`;
+      const tick = () => {
+        const sec = Math.max(0, Math.floor((Date.now() - active.startTime) / 1000));
+        const h = String(Math.floor(sec / 3600)).padStart(2, "0");
+        const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+        const s = String(sec % 60).padStart(2, "0");
+        document.getElementById("liveTimer").textContent = `${h}:${m}:${s}`;
+      };
+      tick();
+      timerInterval = setInterval(tick, 1000);
+    }
+
+    function renderStats() {
+      if (!currentDriver) return;
+      const weekKey = getWeekKey();
+      const car = state.cars?.[currentDriver.carId] || {};
+      const slotObj = currentDriver.shift === "day" ? car.dayDriver : car.nightDriver;
+      const rate = Number(slotObj?.rate || state.settings?.defaultRate || 1000);
+
+      let hours = 0;
+      Object.values(state.shifts || {}).forEach((sh) => {
+        if (sh.driverKey === currentDriver.id && sh.weekKey === weekKey && !sh.settled) {
+          hours += Number(sh.hours || 0);
         }
+      });
+      document.getElementById("weekHours").textContent = hours.toFixed(2);
+      document.getElementById("estPay").textContent = Math.round(hours * rate).toLocaleString();
+    }
 
-        function driverLogout() {
-            localStorage.removeItem('mt_current_driver');
-            currentDriver = null;
-            location.reload();
-        }
+    async function sendChat() {
+      if (!currentDriver) return;
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      const id = rootRef.child("chat").push().key;
+      await rootRef.child(`chat/${id}`).set({
+        id,
+        sender: "driver",
+        driverKey: currentDriver.id,
+        driverName: currentDriver.name,
+        text,
+        createdAt: Date.now()
+      });
+      input.value = "";
+    }
 
-        function getSaturdayWeekId(dateObj = new Date()) {
-            const d = new Date(dateObj);
-            const day = d.getDay();
-            let diff = (day >= 6) ? (day - 6) : (day + 1);
-            d.setDate(d.getDate() - diff);
-            return `${d.getFullYear()}-W_Sat_${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        }
+    function renderChat() {
+      if (!currentDriver) return;
+      const msgs = Object.values(state.chat || {})
+        .filter(m => m.driverKey === currentDriver.id)
+        .sort((a, b) => a.createdAt - b.createdAt);
+      document.getElementById("chatBox").innerHTML = msgs.map(m =>
+        `<div class="bubble ${m.sender === "driver" ? "me" : ""}"><strong>${m.sender === "driver" ? "أنا" : "الإدارة"}:</strong> ${m.text}</div>`
+      ).join("") || `<div style="color:var(--muted);font-size:13px">ابدأ المحادثة مع الإدارة</div>`;
+    }
 
-        function handleImageUpload(event, type) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const base64 = e.target.result;
-                if (type === 'start') {
-                    uploadedStartImg = base64;
-                    document.getElementById('startFileLabel').innerText = "✅ تم اختيار صورة البداية بنجاح";
-                } else {
-                    uploadedEndImg = base64;
-                    document.getElementById('endFileLabel').innerText = "✅ تم اختيار صورة النهاية بنجاح";
-                }
-            };
-            reader.readAsDataURL(file);
-        }
+    function renderWorkspace() {
+      if (!currentDriver) return;
+      document.getElementById("loginCard").classList.add("hidden");
+      document.getElementById("workspace").classList.remove("hidden");
+      document.getElementById("driverSub").textContent = `${currentDriver.name} • ${currentDriver.shift === "day" ? "نهاري" : "ليلي"}`;
+      updateTimer();
+      renderStats();
+      renderChat();
+    }
 
-        function checkActiveShiftState() {
-            if (!currentDriver) return;
-            db.ref('activeShifts').once('value').then((snapshot) => {
-                const activeShifts = snapshot.val() || {};
-                let shiftData = null;
-
-                Object.keys(activeShifts).forEach(carId => {
-                    const shift = activeShifts[carId];
-                    if (shift && shift.driver === currentDriver.name) {
-                        shiftData = shift;
-                    }
-                });
-
-                const startBox = document.getElementById('startShiftBox');
-                const activeBox = document.getElementById('activeShiftBox');
-
-                if (shiftData) {
-                    if (startBox) startBox.style.display = 'none';
-                    if (activeBox) activeBox.style.display = 'block';
-                    runLiveTimer(shiftData.timestamp);
-                } else {
-                    if (activeBox) activeBox.style.display = 'none';
-                    if (startBox) startBox.style.display = 'block';
-                }
-            });
-        }
-
-        function startShift() {
-            if (!uploadedStartImg) {
-                alert("الرجاء التقاط أو رفع صورة عداد بداية الوردية.");
-                return;
-            }
-
-            let targetCar = allCarsData.find(c => c.plate.trim() === currentDriver.car.trim());
-            if (!targetCar) {
-                targetCar = { id: Date.now(), plate: currentDriver.car };
-            }
-
-            db.ref('activeShifts').once('value').then((snapshot) => {
-                const activeShifts = snapshot.val() || {};
-                let otherDriverOnDuty = false;
-                let otherDriverName = "";
-
-                Object.keys(activeShifts).forEach(carId => {
-                    const shift = activeShifts[carId];
-                    if (shift && shift.car && shift.car.trim() === currentDriver.car.trim() && shift.driver !== currentDriver.name) {
-                        otherDriverOnDuty = true;
-                        otherDriverName = shift.driver;
-                    }
-                });
-
-                if (otherDriverOnDuty) {
-                    alert(`⚠️ عذراً، لا يمكنك بدء ورديتك الآن لأن السائق (${otherDriverName}) الذي معك على نفس السيارة في وردية حالياً ولم ينتهِ منها بعد.`);
-                    return;
-                }
-
-                const startTime = Date.now();
-                const weekId = getSaturdayWeekId();
-                const carIdObj = targetCar.id || Date.now();
-
-                const shiftInfo = {
-                    driver: currentDriver.name,
-                    car: currentDriver.car,
-                    timestamp: startTime,
-                    odoStartImg: uploadedStartImg
-                };
-
-                const dateKey = new Date().toISOString().split('T')[0];
-                const dayUpdate = {
-                    startTime: startTime,
-                    status: 'present',
-                    odoStartImg: uploadedStartImg
-                };
-
-                const updates = {};
-                updates[`activeShifts/${carIdObj}`] = shiftInfo;
-                updates[`weeklyRecords/${weekId}/${currentDriver.name}/days/${dateKey}`] = dayUpdate;
-                updates[`weeklyRecords/${weekId}/${currentDriver.name}/odoStartImg`] = uploadedStartImg;
-                updates[`weeklyRecords/${weekId}/${currentDriver.name}/odoStartTimestamp`] = startTime;
-
-                // تحديث واجهة السائق محلياً وفوراً لتجاوز أي تأخير
-                const startBox = document.getElementById('startShiftBox');
-                const activeBox = document.getElementById('activeShiftBox');
-                if (startBox) startBox.style.display = 'none';
-                if (activeBox) activeBox.style.display = 'block';
-                runLiveTimer(startTime);
-
-                db.ref().update(updates).then(() => {
-                    console.log("تم المزامنة بنجاح.");
-                }).catch(err => {
-                    console.error("خطأ: " + err.message);
-                });
-            });
-        }
-
-        function endShift() {
-            if (!uploadedEndImg) {
-                alert("الرجاء التقاط أو رفع صورة عداد نهاية الوردية.");
-                return;
-            }
-
-            const endTime = Date.now();
-            const weekId = getSaturdayWeekId();
-
-            db.ref(`activeShifts`).once('value').then((snapshot) => {
-                const activeShifts = snapshot.val() || {};
-                let foundKey = null;
-                let shiftData = null;
-
-                Object.keys(activeShifts).forEach(key => {
-                    const sh = activeShifts[key];
-                    if (sh && sh.driver === currentDriver.name) {
-                        foundKey = key;
-                        shiftData = sh;
-                    }
-                });
-
-                if (!shiftData) {
-                    alert("لم يتم العثور على وردية نشطة مسجلة باسمك.");
-                    return;
-                }
-
-                const startTime = shiftData.timestamp;
-                const elapsedHours = Math.max(0, (endTime - startTime) / 3600000);
-                const dateKey = new Date().toISOString().split('T')[0];
-
-                db.ref(`weeklyRecords/${weekId}/${currentDriver.name}`).once('value').then((recSnap) => {
-                    const rec = recSnap.val() || { hours: 0, todayHours: 0 };
-                    const newTotalHours = (Number(rec.hours) || 0) + elapsedHours;
-                    const newTodayHours = (Number(rec.todayHours) || 0) + elapsedHours;
-
-                    const updates = {};
-                    updates[`activeShifts/${foundKey}`] = null;
-                    updates[`weeklyRecords/${weekId}/${currentDriver.name}/hours`] = newTotalHours;
-                    updates[`weeklyRecords/${weekId}/${currentDriver.name}/todayHours`] = newTodayHours;
-                    updates[`weeklyRecords/${weekId}/${currentDriver.name}/lastShiftStart`] = startTime;
-                    updates[`weeklyRecords/${weekId}/${currentDriver.name}/lastShiftEnd`] = endTime;
-                    updates[`weeklyRecords/${weekId}/${currentDriver.name}/odoEndImg`] = uploadedEndImg;
-                    updates[`weeklyRecords/${weekId}/${currentDriver.name}/odoEndTimestamp`] = endTime;
-                    updates[`weeklyRecords/${weekId}/${currentDriver.name}/days/${dateKey}/endTime`] = endTime;
-                    updates[`weeklyRecords/${weekId}/${currentDriver.name}/days/${dateKey}/odoEndImg`] = uploadedEndImg;
-
-                    db.ref().update(updates).then(() => {
-                        alert("🔴 تم إنهاء الوردية وحفظ الساعات بنجاح!");
-                        location.reload();
-                    });
-                });
-            });
-        }
-
-        let timerInterval = null;
-        function runLiveTimer(startTimestamp) {
-            if (timerInterval) clearInterval(timerInterval);
-            timerInterval = setInterval(() => {
-                const now = Date.now();
-                const diff = Math.max(0, Math.floor((now - startTimestamp) / 1000));
-                const h = Math.floor(diff / 3600);
-                const m = Math.floor((diff % 3600) / 60);
-                const s = diff % 60;
-                const el = document.getElementById('liveTimer');
-                if (el) {
-                    el.innerText = `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
-                }
-            }, 1000);
-        }
-
-        function requestAdvance() {
-            const amount = Number(document.getElementById('advanceAmountInput').value);
-            if (!amount || amount <= 0) {
-                alert("الرجاء إدخال مبلغ صحيح للسلفة.");
-                return;
-            }
-            const weekId = getSaturdayWeekId();
-            db.ref(`weeklyRecords/${weekId}/${currentDriver.name}/advances`).once('value').then(snap => {
-                const currentAdvances = Number(snap.val()) || 0;
-                db.ref(`weeklyRecords/${weekId}/${currentDriver.name}/advances`).set(currentAdvances + amount).then(() => {
-                    alert("✅ تم إرسال طلب السلفة إلى الإدارة بنجاح!");
-                    document.getElementById('advanceAmountInput').value = "";
-                });
-            });
-        }
-
-        function sendDriverNote() {
-            const input = document.getElementById('driverNoteInput');
-            const text = input.value.trim();
-            if (!text) return;
-            db.ref(`notes/${currentDriver.name}`).push({
-                sender: currentDriver.name,
-                text: text,
-                timestamp: Date.now()
-            }).then(() => {
-                input.value = "";
-            });
-        }
-
-        function startDriverDataListeners() {
-            if (!currentDriver) return;
-            const weekId = getSaturdayWeekId();
-
-            db.ref(`weeklyRecords/${weekId}/${currentDriver.name}`).on('value', (snap) => {
-                const data = snap.val() || {};
-                const totalHours = Number(data.hours) || 0;
-                const todayHours = Number(data.todayHours) || 0;
-                const advances = Number(data.advances) || 0;
-                const driverRate = data.customHourlyRate !== undefined ? Number(data.customHourlyRate) : globalHourlyRate;
-                const estimatedSalary = totalHours * driverRate;
-
-                const todayEl = document.getElementById('todayHoursVal');
-                const weekEl = document.getElementById('weekHoursVal');
-                const salaryEl = document.getElementById('salaryVal');
-                const advanceEl = document.getElementById('advanceVal');
-
-                if (todayEl) todayEl.innerText = `${todayHours.toFixed(1)} س`;
-                if (weekEl) weekEl.innerText = `${totalHours.toFixed(1)} س`;
-                if (salaryEl) salaryEl.innerText = `${Math.round(estimatedSalary).toLocaleString()} ل.س`;
-                if (advanceEl) advanceEl.innerText = `${advances.toLocaleString()} ل.س`;
-            });
-
-            db.ref(`notes/${currentDriver.name}`).on('value', (snap) => {
-                const notes = snap.val() || {};
-                const box = document.getElementById('chatMessagesBox');
-                if (box) {
-                    box.innerHTML = Object.values(notes).map(n => `
-                        <div style="margin-bottom:4px; border-bottom:1px solid rgba(51,65,85,0.4); padding-bottom:2px;">
-                            <b style="color:${n.sender === 'الإدارة' ? 'var(--accent-amber)' : 'var(--accent-green)'};">${n.sender}:</b> ${n.text}
-                        </div>
-                    `).join('') || '<p style="color:var(--text-sub); text-align:center;">لا توجد رسائل سابقة.</p>';
-                    box.scrollTop = box.scrollHeight;
-                }
-            });
-        }
-    </script>
+    monitorLatency();
+    rootRef.on("value", (snap) => {
+      state = Object.assign({ cars: {}, shifts: {}, activeShifts: {}, advances: {}, chat: {}, settings: { defaultRate: 1000 } }, snap.val() || {});
+      buildSlots();
+      const saved = localStorage.getItem("mdt_driver_session");
+      if (saved && !currentDriver) {
+        currentDriver = JSON.parse(saved);
+      }
+      if (currentDriver) renderWorkspace();
+    });
+  </script>
 </body>
 </html>
