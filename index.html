@@ -20,6 +20,7 @@
       --muted: #9fb0cc;
       --ok: #16a34a;
       --err: #dc2626;
+      --warn: #d97706;
       --border: rgba(255,255,255,0.1);
     }
     * { box-sizing: border-box; font-family: 'Tajawal', sans-serif; }
@@ -28,9 +29,9 @@
       background: linear-gradient(180deg, #060b14, var(--bg));
       color: var(--text);
       min-height: 100vh;
-      padding: 16px;
+      padding: clamp(10px, 2.5vw, 18px);
     }
-    .app { max-width: 520px; margin: 0 auto; display: grid; gap: 14px; }
+    .app { max-width: 560px; margin: 0 auto; display: grid; gap: 14px; }
     .top {
       background: var(--card);
       border: 1px solid var(--border);
@@ -39,6 +40,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       gap: 10px;
     }
     .brand { display: flex; align-items: center; gap: 10px; }
@@ -53,6 +55,12 @@
       white-space: nowrap;
     }
     .badge.off { background: rgba(220,38,38,0.16); color: #fca5a5; border-color: rgba(220,38,38,0.35); }
+    .pill {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: var(--card-2); color: var(--gold-2);
+    }
+    .pill.warn { background: rgba(217,119,6,0.22); color: #fcd34d; }
+    .pill.err { background: rgba(220,38,38,0.22); color: #fca5a5; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -64,7 +72,7 @@
     .tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .tab {
       background: var(--card-2); color: var(--muted); border: 1px solid var(--border);
-      padding: 10px; border-radius: 12px; font-weight: 700; cursor: pointer;
+      padding: 10px 8px; border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 13px;
     }
     .tab.active { background: var(--gold); color: #091120; border-color: transparent; }
     label { font-size: 13px; color: var(--muted); display: grid; gap: 6px; }
@@ -84,13 +92,14 @@
     .stat small { color: var(--muted); display: block; }
     .stat strong { font-size: 18px; color: var(--gold-2); }
     .timer { font-size: 28px; font-weight: 800; text-align: center; letter-spacing: 1px; color: var(--gold-2); }
-    .preview { width: 100%; max-height: 180px; object-fit: cover; border-radius: 12px; border: 1px solid var(--border); display: none; }
+    .preview { width: 100%; max-height: 200px; object-fit: contain; background: #091224; border-radius: 12px; border: 1px solid var(--border); display: none; }
+    .photo-meta { font-size: 12px; color: var(--muted); min-height: 16px; }
     .msg { padding: 10px 12px; border-radius: 12px; font-size: 13px; display: none; }
     .msg.show { display: block; }
     .msg.ok { background: rgba(22,163,74,0.18); color: #86efac; }
     .msg.err { background: rgba(220,38,38,0.18); color: #fca5a5; }
-    .chat-box { max-height: 240px; overflow-y: auto; display: grid; gap: 8px; }
-    .bubble { padding: 10px 12px; border-radius: 12px; background: var(--card-2); font-size: 13px; }
+    .chat-box { max-height: 260px; overflow-y: auto; display: grid; gap: 8px; }
+    .bubble { padding: 10px 12px; border-radius: 12px; background: var(--card-2); font-size: 13px; word-break: break-word; }
     .bubble.me { background: rgba(245,183,0,0.18); border: 1px solid rgba(245,183,0,0.35); }
     .hidden { display: none !important; }
   </style>
@@ -102,7 +111,7 @@
         <div class="logo">MDT</div>
         <div>
           <div style="font-weight:800">MDT TAXI — السائقون</div>
-          <div id="driverSub" style="font-size:12px;color:var(--muted)">اتصال تلقائي بقاعدة البيانات</div>
+          <div id="driverSub" style="font-size:12px;color:var(--muted)">الورديات: 05:00 صباحاً / 05:00 مساءً</div>
         </div>
       </div>
       <div id="latencyBadge" class="badge off">جاري الاتصال...</div>
@@ -126,21 +135,23 @@
 
       <div id="tab-shift" class="card">
         <div class="stats">
-          <div class="stat"><small>ساعات الأسبوع</small><strong id="weekHours">0.00</strong></div>
+          <div class="stat"><small>ساعات الأسبوع (سبت–جمعة)</small><strong id="weekHours">0.00</strong></div>
           <div class="stat"><small>الأجر المقدر</small><strong id="estPay">0</strong></div>
         </div>
 
         <div id="activeShiftBox" class="card" style="background:var(--card-2)">
-          <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
             <strong>الوردية نشطة الآن</strong>
             <span id="shiftCarLabel" style="color:var(--gold-2);font-size:13px"></span>
           </div>
+          <div id="overdueAlert" class="hidden" style="text-align:center"></div>
           <div id="liveTimer" class="timer">00:00:00</div>
           <label>صورة عداد النهاية (إلزامية)
             <input id="endPhotoInput" type="file" accept="image/*" capture="environment" onchange="handlePhoto(this,'end')" />
           </label>
+          <div id="endPhotoMeta" class="photo-meta"></div>
           <img id="endPreview" class="preview" alt="عداد النهاية" />
-          <button class="btn btn-red" onclick="endShift()">إنهاء الوردية وحفظ الساعات</button>
+          <button id="endShiftBtn" class="btn btn-red" onclick="endShift()">إنهاء الوردية وحفظ الساعات</button>
         </div>
 
         <div id="startShiftBox" class="card" style="background:var(--card-2)">
@@ -148,8 +159,9 @@
           <label>صورة عداد البداية (إلزامية)
             <input id="startPhotoInput" type="file" accept="image/*" capture="environment" onchange="handlePhoto(this,'start')" />
           </label>
+          <div id="startPhotoMeta" class="photo-meta"></div>
           <img id="startPreview" class="preview" alt="عداد البداية" />
-          <button class="btn btn-gold" onclick="startShift()">بدء الوردية</button>
+          <button id="startShiftBtn" class="btn btn-gold" onclick="startShift()">بدء الوردية</button>
         </div>
 
         <button class="btn btn-ghost" onclick="logoutDriver()">تبديل السائق</button>
@@ -159,7 +171,7 @@
         <h3 style="margin:0">ملاحظات ودردشة مع الإدارة</h3>
         <div id="chatBox" class="chat-box"></div>
         <div style="display:flex;gap:8px">
-          <input id="chatInput" type="text" placeholder="اكتب رسالتك..." />
+          <input id="chatInput" type="text" placeholder="اكتب رسالتك..." onkeydown="if(event.key==='Enter')sendChat()" />
           <button class="btn btn-gold" style="width:auto;padding:0 18px" onclick="sendChat()">إرسال</button>
         </div>
       </div>
@@ -168,6 +180,9 @@
 
   <script>
     const ROOT_PATH = "mdt_taxi";
+    const OVERDUE_WARN_HOURS = 13;
+    const OVERDUE_CRIT_HOURS = 16;
+
     const firebaseConfig = {
       apiKey: "AIzaSyARradmuQgOYf5gvJaPY2NUXz3LgPeG_TI",
       authDomain: "mdttaxi.firebaseapp.com",
@@ -187,12 +202,14 @@
     let currentDriver = null;
     let photos = { start: "", end: "" };
     let timerInterval = null;
+    let toastTimeout = null;
 
     function showToast(text, type = "ok") {
       const el = document.getElementById("toast");
       el.textContent = text;
       el.className = `msg show ${type}`;
-      setTimeout(() => { el.className = "msg"; }, 3500);
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => { el.className = "msg"; }, 3500);
     }
 
     function monitorLatency() {
@@ -212,13 +229,44 @@
       });
     }
 
-    function getWeekKey(date = new Date()) {
+    function toLocalDateKey(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function getSaturdayOfWeek(date = new Date()) {
       const d = new Date(date);
+      d.setHours(0, 0, 0, 0);
       const day = d.getDay();
       const diff = (day + 1) % 7;
-      d.setHours(0, 0, 0, 0);
       d.setDate(d.getDate() - diff);
-      return d.toISOString().slice(0, 10);
+      return d;
+    }
+
+    function getOperationalDate(value = new Date(), options = {}) {
+      const d = new Date(value);
+      const isNight = options.shift === "night";
+      const isSaturdayEarly = d.getDay() === 6 && (d.getHours() < 5 || (d.getHours() === 5 && d.getMinutes() < 30));
+      if (isNight && isSaturdayEarly) {
+        d.setDate(d.getDate() - 1);
+      }
+      return d;
+    }
+
+    function getWeekKey(value = new Date(), options = {}) {
+      return toLocalDateKey(getSaturdayOfWeek(getOperationalDate(value, options)));
+    }
+
+    function getShiftWeekKey(sh) {
+      if (sh?.weekKey) return sh.weekKey;
+      const anchor = sh?.startTime || sh?.endTime || Date.now();
+      return getWeekKey(anchor, { shift: sh?.shift });
+    }
+
+    function getCarLabel(car, fallbackId = "") {
+      return car?.name || car?.plate || fallbackId || "سيارة";
     }
 
     function compressBase64(file, cb) {
@@ -229,10 +277,13 @@
           const canvas = document.createElement("canvas");
           const maxW = 900;
           const scale = Math.min(1, maxW / img.width);
-          canvas.width = img.width * scale;
-          canvas.height = img.height * scale;
-          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-          cb(canvas.toDataURL("image/jpeg", 0.65));
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const b64 = canvas.toDataURL("image/jpeg", 0.65);
+          const approxKB = Math.round((b64.length * 3) / 4 / 1024);
+          cb(b64, approxKB);
         };
         img.src = e.target.result;
       };
@@ -242,11 +293,16 @@
     function handlePhoto(input, kind) {
       const file = input.files?.[0];
       if (!file) return;
-      compressBase64(file, (b64) => {
+      const metaEl = document.getElementById(kind === "start" ? "startPhotoMeta" : "endPhotoMeta");
+      metaEl.textContent = "جاري ضغط الصورة...";
+      compressBase64(file, (b64, approxKB) => {
         photos[kind] = b64;
         const img = document.getElementById(kind === "start" ? "startPreview" : "endPreview");
         img.src = b64;
         img.style.display = "block";
+        metaEl.textContent = approxKB > 450
+          ? `حجم تقريبي: ${approxKB} KB (يفضل صورة أوضح وأصغر)`
+          : `جاهزة • حجم تقريبي: ${approxKB} KB`;
       });
     }
 
@@ -255,32 +311,40 @@
       const cars = state.cars || {};
       const opts = [];
       Object.entries(cars).forEach(([carId, car]) => {
+        const labelCar = getCarLabel(car, carId);
         if (car.dayDriver?.name) {
-          opts.push({ id: `${carId}_day`, carId, shift: "day", name: car.dayDriver.name, label: `${car.plate || carId} — نهاري (${car.dayDriver.name})` });
+          opts.push({ id: `${carId}_day`, carId, shift: "day", name: car.dayDriver.name, label: `${labelCar} — نهاري (${car.dayDriver.name})` });
         }
         if (car.nightDriver?.name) {
-          opts.push({ id: `${carId}_night`, carId, shift: "night", name: car.nightDriver.name, label: `${car.plate || carId} — ليلي (${car.nightDriver.name})` });
+          opts.push({ id: `${carId}_night`, carId, shift: "night", name: car.nightDriver.name, label: `${labelCar} — ليلي (${car.nightDriver.name})` });
         }
       });
+      const prevVal = currentDriver ? JSON.stringify(currentDriver) : sel.value;
       sel.innerHTML = opts.length
         ? opts.map(o => `<option value='${JSON.stringify(o)}'>${o.label}</option>`).join("")
         : `<option value="">لا توجد سيارات مسجلة بعد</option>`;
+      if (prevVal && [...sel.options].some(op => op.value === prevVal)) sel.value = prevVal;
     }
 
     function loginDriver() {
       const raw = document.getElementById("slotSelect").value;
       if (!raw) return showToast("اختر سائقاً من القائمة", "err");
-      currentDriver = JSON.parse(raw);
-      localStorage.setItem("mdt_driver_session", JSON.stringify(currentDriver));
-      renderWorkspace();
+      try {
+        currentDriver = JSON.parse(raw);
+        localStorage.setItem("mdt_driver_session", JSON.stringify(currentDriver));
+        renderWorkspace();
+      } catch {
+        showToast("تعذر قراءة بيانات السائق", "err");
+      }
     }
 
     function logoutDriver() {
+      clearInterval(timerInterval);
       currentDriver = null;
       localStorage.removeItem("mdt_driver_session");
       document.getElementById("workspace").classList.add("hidden");
       document.getElementById("loginCard").classList.remove("hidden");
-      document.getElementById("driverSub").textContent = "اتصال تلقائي بقاعدة البيانات";
+      document.getElementById("driverSub").textContent = "الورديات: 05:00 صباحاً / 05:00 مساءً";
     }
 
     function switchTab(name) {
@@ -292,27 +356,37 @@
       if (!currentDriver) return;
       if (!photos.start) return showToast("يجب التقاط أو رفع صورة عداد البداية", "err");
 
-      const carLockRef = rootRef.child(`activeShifts/${currentDriver.carId}`);
-      const res = await carLockRef.transaction((curr) => {
-        if (curr && curr.driverKey !== currentDriver.id) return;
-        return {
-          carId: currentDriver.carId,
-          plate: state.cars?.[currentDriver.carId]?.plate || currentDriver.carId,
-          shift: currentDriver.shift,
-          driverKey: currentDriver.id,
-          driverName: currentDriver.name,
-          startTime: Date.now(),
-          startPhoto: photos.start
-        };
-      });
+      const btn = document.getElementById("startShiftBtn");
+      btn.disabled = true;
+      try {
+        const carObj = state.cars?.[currentDriver.carId];
+        const carLabel = getCarLabel(carObj, currentDriver.carId);
+        const carLockRef = rootRef.child(`activeShifts/${currentDriver.carId}`);
+        const res = await carLockRef.transaction((curr) => {
+          if (curr && curr.driverKey !== currentDriver.id) return;
+          return {
+            carId: currentDriver.carId,
+            carName: carLabel,
+            plate: carObj?.plate || carLabel,
+            shift: currentDriver.shift,
+            driverKey: currentDriver.id,
+            driverName: currentDriver.name,
+            startTime: Date.now(),
+            startPhoto: photos.start
+          };
+        });
 
-      if (!res.committed) {
-        return showToast("السيارة في وردية نشطة مع سائق آخر حالياً", "err");
+        if (!res.committed) {
+          return showToast("السيارة في وردية نشطة مع سائق آخر حالياً", "err");
+        }
+        photos.start = "";
+        document.getElementById("startPreview").style.display = "none";
+        document.getElementById("startPhotoInput").value = "";
+        document.getElementById("startPhotoMeta").textContent = "";
+        showToast("تم بدء الوردية بنجاح");
+      } finally {
+        btn.disabled = false;
       }
-      photos.start = "";
-      document.getElementById("startPreview").style.display = "none";
-      document.getElementById("startPhotoInput").value = "";
-      showToast("تم بدء الوردية بنجاح");
     }
 
     async function endShift() {
@@ -324,34 +398,43 @@
         return showToast("لا توجد وردية نشطة لهذا السائق", "err");
       }
 
-      const endTime = Date.now();
-      const hours = Math.max(0.05, Number(((endTime - active.startTime) / 3600000).toFixed(2)));
-      const weekKey = getWeekKey(endTime);
-      const shiftId = rootRef.child("shifts").push().key;
+      const btn = document.getElementById("endShiftBtn");
+      btn.disabled = true;
+      try {
+        const endTime = Date.now();
+        const hours = Math.max(0.05, Number(((endTime - active.startTime) / 3600000).toFixed(2)));
+        const weekKey = getWeekKey(active.startTime || endTime, { shift: active.shift });
+        const shiftId = rootRef.child("shifts").push().key;
+        const carLabel = getCarLabel(state.cars?.[active.carId], active.carName || active.plate || active.carId);
 
-      const updates = {};
-      updates[`shifts/${shiftId}`] = {
-        id: shiftId,
-        carId: active.carId,
-        plate: active.plate,
-        shift: active.shift,
-        driverKey: active.driverKey,
-        driverName: active.driverName,
-        weekKey,
-        startTime: active.startTime,
-        endTime,
-        hours,
-        startPhoto: active.startPhoto,
-        endPhoto: photos.end,
-        endedBy: "driver"
-      };
-      updates[`activeShifts/${active.carId}`] = null;
+        const updates = {};
+        updates[`shifts/${shiftId}`] = {
+          id: shiftId,
+          carId: active.carId,
+          carName: carLabel,
+          plate: active.plate || carLabel,
+          shift: active.shift,
+          driverKey: active.driverKey,
+          driverName: active.driverName,
+          weekKey,
+          startTime: active.startTime,
+          endTime,
+          hours,
+          startPhoto: active.startPhoto || null,
+          endPhoto: photos.end,
+          endedBy: "driver"
+        };
+        updates[`activeShifts/${active.carId}`] = null;
 
-      await rootRef.update(updates);
-      photos.end = "";
-      document.getElementById("endPreview").style.display = "none";
-      document.getElementById("endPhotoInput").value = "";
-      showToast(`تم إنهاء الوردية وحفظ ${hours} ساعة`);
+        await rootRef.update(updates);
+        photos.end = "";
+        document.getElementById("endPreview").style.display = "none";
+        document.getElementById("endPhotoInput").value = "";
+        document.getElementById("endPhotoMeta").textContent = "";
+        showToast(`تم إنهاء الوردية وحفظ ${hours} ساعة`);
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     function updateTimer() {
@@ -363,13 +446,27 @@
       document.getElementById("startShiftBox").classList.toggle("hidden", isMine);
       if (!isMine) return;
 
-      document.getElementById("shiftCarLabel").textContent = `${active.plate} (${active.shift === "day" ? "نهاري" : "ليلي"})`;
+      const carLabel = getCarLabel(state.cars?.[active.carId], active.carName || active.plate || active.carId);
+      document.getElementById("shiftCarLabel").textContent = `${carLabel} (${active.shift === "day" ? "نهاري" : "ليلي"})`;
+
+      const alertEl = document.getElementById("overdueAlert");
       const tick = () => {
         const sec = Math.max(0, Math.floor((Date.now() - active.startTime) / 1000));
+        const hoursElapsed = sec / 3600;
         const h = String(Math.floor(sec / 3600)).padStart(2, "0");
         const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
         const s = String(sec % 60).padStart(2, "0");
         document.getElementById("liveTimer").textContent = `${h}:${m}:${s}`;
+
+        if (hoursElapsed >= OVERDUE_CRIT_HOURS) {
+          alertEl.className = "";
+          alertEl.innerHTML = `<span class="pill err">الوردية تجاوزت ${OVERDUE_CRIT_HOURS} ساعة — يرجى إنهاؤها أو مراجعة الإدارة</span>`;
+        } else if (hoursElapsed >= OVERDUE_WARN_HOURS) {
+          alertEl.className = "";
+          alertEl.innerHTML = `<span class="pill warn">تنبيه: الوردية تجاوزت ${OVERDUE_WARN_HOURS} ساعة</span>`;
+        } else {
+          alertEl.className = "hidden";
+        }
       };
       tick();
       timerInterval = setInterval(tick, 1000);
@@ -377,14 +474,14 @@
 
     function renderStats() {
       if (!currentDriver) return;
-      const weekKey = getWeekKey();
+      const weekKey = getWeekKey(Date.now(), { shift: currentDriver.shift });
       const car = state.cars?.[currentDriver.carId] || {};
       const slotObj = currentDriver.shift === "day" ? car.dayDriver : car.nightDriver;
       const rate = Number(slotObj?.rate || state.settings?.defaultRate || 1000);
 
       let hours = 0;
       Object.values(state.shifts || {}).forEach((sh) => {
-        if (sh.driverKey === currentDriver.id && sh.weekKey === weekKey && !sh.settled) {
+        if (sh.driverKey === currentDriver.id && getShiftWeekKey(sh) === weekKey && !sh.settled) {
           hours += Number(sh.hours || 0);
         }
       });
@@ -397,9 +494,9 @@
       const input = document.getElementById("chatInput");
       const text = input.value.trim();
       if (!text) return;
-      const id = rootRef.child("chat").push().key;
-      await rootRef.child(`chat/${id}`).set({
-        id,
+      const ref = rootRef.child("chat").push();
+      await ref.set({
+        id: ref.key,
         sender: "driver",
         driverKey: currentDriver.id,
         driverName: currentDriver.name,
@@ -413,17 +510,18 @@
       if (!currentDriver) return;
       const msgs = Object.values(state.chat || {})
         .filter(m => m.driverKey === currentDriver.id)
-        .sort((a, b) => a.createdAt - b.createdAt);
+        .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
       document.getElementById("chatBox").innerHTML = msgs.map(m =>
-        `<div class="bubble ${m.sender === "driver" ? "me" : ""}"><strong>${m.sender === "driver" ? "أنا" : "الإدارة"}:</strong> ${m.text}</div>`
+        `<div class="bubble ${m.sender === "driver" ? "me" : ""}"><strong>${m.sender === "driver" ? "أنا" : (m.senderName || "الإدارة")}:</strong> ${m.text || ""}</div>`
       ).join("") || `<div style="color:var(--muted);font-size:13px">ابدأ المحادثة مع الإدارة</div>`;
     }
 
     function renderWorkspace() {
       if (!currentDriver) return;
+      const carLabel = getCarLabel(state.cars?.[currentDriver.carId], currentDriver.carId);
       document.getElementById("loginCard").classList.add("hidden");
       document.getElementById("workspace").classList.remove("hidden");
-      document.getElementById("driverSub").textContent = `${currentDriver.name} • ${currentDriver.shift === "day" ? "نهاري" : "ليلي"}`;
+      document.getElementById("driverSub").textContent = `${currentDriver.name} • ${carLabel} (${currentDriver.shift === "day" ? "نهاري" : "ليلي"})`;
       updateTimer();
       renderStats();
       renderChat();
@@ -431,11 +529,14 @@
 
     monitorLatency();
     rootRef.on("value", (snap) => {
-      state = Object.assign({ cars: {}, shifts: {}, activeShifts: {}, advances: {}, chat: {}, settings: { defaultRate: 1000 } }, snap.val() || {});
+      state = Object.assign(
+        { cars: {}, shifts: {}, activeShifts: {}, advances: {}, chat: {}, settings: { defaultRate: 1000 } },
+        snap.val() || {}
+      );
       buildSlots();
       const saved = localStorage.getItem("mdt_driver_session");
       if (saved && !currentDriver) {
-        currentDriver = JSON.parse(saved);
+        try { currentDriver = JSON.parse(saved); } catch { localStorage.removeItem("mdt_driver_session"); }
       }
       if (currentDriver) renderWorkspace();
     });
