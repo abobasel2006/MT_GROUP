@@ -139,7 +139,7 @@
           <div class="stat"><small>الأجر المقدر</small><strong id="estPay">0</strong></div>
         </div>
 
-        <div id="activeShiftBox" class="card" style="background:var(--card-2)">
+        <div id="activeShiftBox" class="card hidden" style="background:var(--card-2)">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
             <strong>الوردية نشطة الآن</strong>
             <span id="shiftCarLabel" style="color:var(--gold-2);font-size:13px"></span>
@@ -154,7 +154,7 @@
           <button id="endShiftBtn" class="btn btn-red" onclick="endShift()">إنهاء الوردية وحفظ الساعات</button>
         </div>
 
-        <div id="startShiftBox" class="card" style="background:var(--card-2)">
+        <div id="startShiftBox" class="card hidden" style="background:var(--card-2)">
           <strong>بدء وردية جديدة</strong>
           <label>صورة عداد البداية (إلزامية)
             <input id="startPhotoInput" type="file" accept="image/*" capture="environment" onchange="handlePhoto(this,'start')" />
@@ -326,12 +326,18 @@
       if (prevVal && [...sel.options].some(op => op.value === prevVal)) sel.value = prevVal;
     }
 
+    function switchTab(name) {
+      document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+      ["shift", "chat"].forEach(k => document.getElementById(`tab-${k}`).classList.toggle("hidden", k !== name));
+    }
+
     function loginDriver() {
       const raw = document.getElementById("slotSelect").value;
       if (!raw) return showToast("اختر سائقاً من القائمة", "err");
       try {
         currentDriver = JSON.parse(raw);
         localStorage.setItem("mdt_driver_session", JSON.stringify(currentDriver));
+        switchTab("shift");
         renderWorkspace();
       } catch {
         showToast("تعذر قراءة بيانات السائق", "err");
@@ -342,14 +348,11 @@
       clearInterval(timerInterval);
       currentDriver = null;
       localStorage.removeItem("mdt_driver_session");
+      document.getElementById("activeShiftBox").classList.add("hidden");
+      document.getElementById("startShiftBox").classList.add("hidden");
       document.getElementById("workspace").classList.add("hidden");
       document.getElementById("loginCard").classList.remove("hidden");
       document.getElementById("driverSub").textContent = "الورديات: 05:00 صباحاً / 05:00 مساءً";
-    }
-
-    function switchTab(name) {
-      document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
-      ["shift", "chat"].forEach(k => document.getElementById(`tab-${k}`).classList.toggle("hidden", k !== name));
     }
 
     async function startShift() {
@@ -394,7 +397,7 @@
       if (!photos.end) return showToast("يجب التقاط صورة عداد النهاية", "err");
 
       const active = state.activeShifts?.[currentDriver.carId];
-      if (!active || active.driverKey !== currentDriver.id) {
+      if (!active || String(active.driverKey || "") !== String(currentDriver.id || "")) {
         return showToast("لا توجد وردية نشطة لهذا السائق", "err");
       }
 
@@ -439,19 +442,36 @@
 
     function updateTimer() {
       clearInterval(timerInterval);
-      if (!currentDriver) return;
+      const startBox = document.getElementById("startShiftBox");
+      const activeBox = document.getElementById("activeShiftBox");
+
+      if (!currentDriver) {
+        activeBox.classList.add("hidden");
+        startBox.classList.add("hidden");
+        return;
+      }
+
       const active = state.activeShifts?.[currentDriver.carId];
-      const isMine = active && active.driverKey === currentDriver.id;
-      document.getElementById("activeShiftBox").classList.toggle("hidden", !isMine);
-      document.getElementById("startShiftBox").classList.toggle("hidden", isMine);
-      if (!isMine) return;
+      const isMine = Boolean(
+        active &&
+        String(active.driverKey || "") === String(currentDriver.id || "") &&
+        active.startTime
+      );
+
+      activeBox.classList.toggle("hidden", !isMine);
+      startBox.classList.toggle("hidden", isMine);
+
+      if (!isMine) {
+        document.getElementById("overdueAlert").className = "hidden";
+        return;
+      }
 
       const carLabel = getCarLabel(state.cars?.[active.carId], active.carName || active.plate || active.carId);
       document.getElementById("shiftCarLabel").textContent = `${carLabel} (${active.shift === "day" ? "نهاري" : "ليلي"})`;
 
       const alertEl = document.getElementById("overdueAlert");
       const tick = () => {
-        const sec = Math.max(0, Math.floor((Date.now() - active.startTime) / 1000));
+        const sec = Math.max(0, Math.floor((Date.now() - Number(active.startTime)) / 1000));
         const hoursElapsed = sec / 3600;
         const h = String(Math.floor(sec / 3600)).padStart(2, "0");
         const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
@@ -522,6 +542,7 @@
       document.getElementById("loginCard").classList.add("hidden");
       document.getElementById("workspace").classList.remove("hidden");
       document.getElementById("driverSub").textContent = `${currentDriver.name} • ${carLabel} (${currentDriver.shift === "day" ? "نهاري" : "ليلي"})`;
+      if (!document.querySelector(".tab.active")) switchTab("shift");
       updateTimer();
       renderStats();
       renderChat();
@@ -534,11 +555,20 @@
         snap.val() || {}
       );
       buildSlots();
-      const saved = localStorage.getItem("mdt_driver_session");
-      if (saved && !currentDriver) {
-        try { currentDriver = JSON.parse(saved); } catch { localStorage.removeItem("mdt_driver_session"); }
+
+      if (!currentDriver) {
+        const saved = localStorage.getItem("mdt_driver_session");
+        if (saved) {
+          try { currentDriver = JSON.parse(saved); } catch { localStorage.removeItem("mdt_driver_session"); }
+        }
       }
-      if (currentDriver) renderWorkspace();
+
+      if (currentDriver) {
+        const car = state.cars?.[currentDriver.carId];
+        const slot = currentDriver.shift === "day" ? car?.dayDriver : car?.nightDriver;
+        if (slot?.name) currentDriver.name = slot.name;
+        renderWorkspace();
+      }
     });
   </script>
 </body>
