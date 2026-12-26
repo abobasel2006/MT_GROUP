@@ -91,6 +91,28 @@
     .stat { background: var(--card-2); padding: 12px; border-radius: 12px; }
     .stat small { color: var(--muted); display: block; }
     .stat strong { font-size: 18px; color: var(--gold-2); }
+    .ded-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: grid;
+      gap: 6px;
+    }
+    .ded-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .ded-details {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
     .timer { font-size: 28px; font-weight: 800; text-align: center; letter-spacing: 1px; color: var(--gold-2); }
     .preview { width: 100%; max-height: 200px; object-fit: contain; background: #091224; border-radius: 12px; border: 1px solid var(--border); display: none; }
     .photo-meta { font-size: 12px; color: var(--muted); min-height: 16px; }
@@ -137,6 +159,15 @@
         <div class="stats">
           <div class="stat"><small>ساعات الأسبوع (سبت–جمعة)</small><strong id="weekHours">0.00</strong></div>
           <div class="stat"><small>الأجر المقدر</small><strong id="estPay">0</strong></div>
+        </div>
+
+        <div id="deductionsBox" class="ded-card">
+          <div class="ded-head">
+            <small style="color:var(--muted);font-weight:700">الخصومات المتبقية عليك</small>
+            <strong id="remainingDeduction" style="font-size:18px;color:var(--gold-2)">0</strong>
+          </div>
+          <div id="weeklyDeductionHint" style="font-size:12px;color:var(--muted)">لا يوجد خصم أسبوعي نشط</div>
+          <div id="deductionsBreakdown" class="ded-details"></div>
         </div>
 
         <div id="activeShiftBox" class="card hidden" style="background:var(--card-2)">
@@ -198,7 +229,7 @@
     const db = firebase.database();
     const rootRef = db.ref(ROOT_PATH);
 
-    let state = { cars: {}, shifts: {}, activeShifts: {}, advances: {}, chat: {}, settings: { defaultRate: 1000 } };
+    let state = { cars: {}, shifts: {}, activeShifts: {}, advances: {}, deductions: {}, chat: {}, settings: { defaultRate: 1000 } };
     let currentDriver = null;
     let photos = { start: "", end: "" };
     let timerInterval = null;
@@ -507,6 +538,32 @@
       });
       document.getElementById("weekHours").textContent = hours.toFixed(2);
       document.getElementById("estPay").textContent = Math.round(hours * rate).toLocaleString();
+
+      let remainingDeduction = 0;
+      let weeklyDeduction = 0;
+      const activeDeductions = Object.values(state.deductions || {}).filter(
+        (d) => d.driverKey === currentDriver.id && d.status === "active"
+      );
+
+      activeDeductions.forEach((d) => {
+        const rem = Math.max(0, Number(d.remainingAmount ?? d.totalAmount ?? 0));
+        remainingDeduction += rem;
+        weeklyDeduction += Math.min(Number(d.weeklyAmount || 0), rem);
+      });
+
+      document.getElementById("remainingDeduction").textContent = remainingDeduction.toLocaleString();
+      document.getElementById("weeklyDeductionHint").textContent =
+        weeklyDeduction > 0
+          ? `الخصم الأسبوعي المحدد: ${weeklyDeduction.toLocaleString()}`
+          : "لا يوجد خصم أسبوعي نشط";
+
+      document.getElementById("deductionsBreakdown").innerHTML = activeDeductions.map((d) => {
+        const rem = Math.max(0, Number(d.remainingAmount ?? d.totalAmount ?? 0));
+        const weekly = Number(d.weeklyAmount || 0);
+        const total = Number(d.totalAmount || rem);
+        const label = d.note ? `${d.note} — ` : "";
+        return `<span>• ${label}متبقي ${rem.toLocaleString()} من ${total.toLocaleString()} (أسبوعي: ${weekly.toLocaleString()})</span>`;
+      }).join("");
     }
 
     async function sendChat() {
@@ -551,7 +608,7 @@
     monitorLatency();
     rootRef.on("value", (snap) => {
       state = Object.assign(
-        { cars: {}, shifts: {}, activeShifts: {}, advances: {}, chat: {}, settings: { defaultRate: 1000 } },
+        { cars: {}, shifts: {}, activeShifts: {}, advances: {}, deductions: {}, chat: {}, settings: { defaultRate: 1000 } },
         snap.val() || {}
       );
       buildSlots();
