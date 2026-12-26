@@ -11,22 +11,22 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <style>
     :root {
-      --bg: #070d19;
-      --card: #0f1b33;
-      --card-2: #162647;
-      --gold: #f5b700;
-      --gold-2: #ffd447;
-      --text: #f3f6fc;
-      --muted: #9fb0cc;
+      --bg: #0c0b09;
+      --card: #1a1814;
+      --card-2: #24211b;
+      --gold: #d4af37;
+      --gold-2: #f0d06b;
+      --text: #f6f3ea;
+      --muted: #b8ae99;
       --ok: #16a34a;
-      --err: #dc2626;
-      --warn: #d97706;
-      --border: rgba(255,255,255,0.1);
+      --err: #c93b3b;
+      --warn: #d4881e;
+      --border: rgba(212,175,55,0.22);
     }
     * { box-sizing: border-box; font-family: 'Tajawal', sans-serif; }
     body {
       margin: 0;
-      background: linear-gradient(180deg, #060b14, var(--bg));
+      background: radial-gradient(circle at top, #1f1a11 0%, var(--bg) 58%);
       color: var(--text);
       min-height: 100vh;
       padding: clamp(10px, 2.5vw, 18px);
@@ -42,25 +42,29 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 10px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
     }
     .brand { display: flex; align-items: center; gap: 10px; }
     .logo {
       width: 42px; height: 42px; border-radius: 12px;
-      background: var(--gold); color: #091120; font-weight: 800;
+      background: linear-gradient(135deg, var(--gold-2), var(--gold));
+      color: #12100c; font-weight: 800;
       display: grid; place-items: center; font-size: 16px;
     }
     .badge {
       padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
-      background: rgba(22,163,74,0.16); color: #6ee7b7; border: 1px solid rgba(22,163,74,0.35);
+      background: rgba(22,163,74,0.16); color: #7ee8a2; border: 1px solid rgba(22,163,74,0.35);
       white-space: nowrap;
     }
-    .badge.off { background: rgba(220,38,38,0.16); color: #fca5a5; border-color: rgba(220,38,38,0.35); }
+    .badge.off {
+      background: rgba(201,59,59,0.18); color: #f39a9a; border-color: rgba(201,59,59,0.4);
+    }
     .pill {
       display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
-      background: var(--card-2); color: var(--gold-2);
+      background: var(--card-2); color: var(--gold-2); border: 1px solid rgba(212,175,55,0.25);
     }
-    .pill.warn { background: rgba(217,119,6,0.22); color: #fcd34d; }
-    .pill.err { background: rgba(220,38,38,0.22); color: #fca5a5; }
+    .pill.warn { background: rgba(212,136,30,0.22); color: #f7cf79; border-color: rgba(212,136,30,0.38); }
+    .pill.err { background: rgba(201,59,59,0.24); color: #f5a3a3; border-color: rgba(201,59,59,0.4); }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -68,27 +72,32 @@
       padding: 16px;
       display: grid;
       gap: 12px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.28);
     }
     .tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .tab {
       background: var(--card-2); color: var(--muted); border: 1px solid var(--border);
       padding: 10px 8px; border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 13px;
     }
-    .tab.active { background: var(--gold); color: #091120; border-color: transparent; }
+    .tab.active {
+      background: linear-gradient(135deg, var(--gold-2), var(--gold));
+      color: #12100c; border-color: transparent;
+    }
     label { font-size: 13px; color: var(--muted); display: grid; gap: 6px; }
     select, input {
-      width: 100%; background: #091224; color: var(--text);
-      border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; font-size: 14px;
+      width: 100%; background: #110f0c; color: var(--text);
+      border: 1px solid rgba(212,175,55,0.24); border-radius: 12px; padding: 11px 12px; font-size: 14px;
     }
+    select:focus, input:focus { outline: none; border-color: var(--gold); }
     .btn {
       width: 100%; border: 0; border-radius: 12px; padding: 12px 14px;
       font-weight: 800; font-size: 15px; cursor: pointer;
     }
-    .btn-gold { background: var(--gold); color: #091120; }
+    .btn-gold { background: linear-gradient(135deg, var(--gold-2), var(--gold)); color: #12100c; }
     .btn-red { background: var(--err); color: #fff; }
-    .btn-ghost { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost { background: var(--card-2); color: var(--gold-2); border: 1px solid var(--border); }
     .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .stat { background: var(--card-2); padding: 12px; border-radius: 12px; }
+    .stat { background: var(--card-2); border: 1px solid rgba(212,175,55,0.16); padding: 12px; border-radius: 12px; }
     .stat small { color: var(--muted); display: block; }
     .stat strong { font-size: 18px; color: var(--gold-2); }
     .ded-card {
@@ -114,15 +123,15 @@
       color: var(--muted);
     }
     .timer { font-size: 28px; font-weight: 800; text-align: center; letter-spacing: 1px; color: var(--gold-2); }
-    .preview { width: 100%; max-height: 200px; object-fit: contain; background: #091224; border-radius: 12px; border: 1px solid var(--border); display: none; }
+    .preview { width: 100%; max-height: 200px; object-fit: contain; background: #110f0c; border-radius: 12px; border: 1px solid var(--border); display: none; }
     .photo-meta { font-size: 12px; color: var(--muted); min-height: 16px; }
     .msg { padding: 10px 12px; border-radius: 12px; font-size: 13px; display: none; }
     .msg.show { display: block; }
-    .msg.ok { background: rgba(22,163,74,0.18); color: #86efac; }
-    .msg.err { background: rgba(220,38,38,0.18); color: #fca5a5; }
+    .msg.ok { background: rgba(22,163,74,0.18); color: #86efac; border: 1px solid rgba(22,163,74,0.35); }
+    .msg.err { background: rgba(201,59,59,0.2); color: #f5a3a3; border: 1px solid rgba(201,59,59,0.4); }
     .chat-box { max-height: 260px; overflow-y: auto; display: grid; gap: 8px; }
-    .bubble { padding: 10px 12px; border-radius: 12px; background: var(--card-2); font-size: 13px; word-break: break-word; }
-    .bubble.me { background: rgba(245,183,0,0.18); border: 1px solid rgba(245,183,0,0.35); }
+    .bubble { padding: 10px 12px; border-radius: 12px; background: var(--card-2); border: 1px solid rgba(212,175,55,0.16); font-size: 13px; word-break: break-word; }
+    .bubble.me { background: rgba(212,175,55,0.18); border: 1px solid rgba(212,175,55,0.42); }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -132,7 +141,7 @@
       <div class="brand">
         <div class="logo">MDT</div>
         <div>
-          <div style="font-weight:800">MDT TAXI — السائقون</div>
+          <div style="font-weight:800;color:var(--gold-2)">MDT TAXI — السائقون</div>
           <div id="driverSub" style="font-size:12px;color:var(--muted)">الورديات: 05:00 صباحاً / 05:00 مساءً</div>
         </div>
       </div>
@@ -142,7 +151,7 @@
     <div id="toast" class="msg"></div>
 
     <div id="loginCard" class="card">
-      <h3 style="margin:0">تسجيل دخول السائق</h3>
+      <h3 style="margin:0;color:var(--gold-2)">تسجيل دخول السائق</h3>
       <label>اختر السيارة والشفت
         <select id="slotSelect"></select>
       </label>
@@ -199,7 +208,7 @@
       </div>
 
       <div id="tab-chat" class="card hidden">
-        <h3 style="margin:0">ملاحظات ودردشة مع الإدارة</h3>
+        <h3 style="margin:0;color:var(--gold-2)">ملاحظات ودردشة مع الإدارة</h3>
         <div id="chatBox" class="chat-box"></div>
         <div style="display:flex;gap:8px">
           <input id="chatInput" type="text" placeholder="اكتب رسالتك..." onkeydown="if(event.key==='Enter')sendChat()" />
