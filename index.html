@@ -12,196 +12,197 @@
   <style>
     :root {
       --bg: #07141d;
-      --card: #0f2433;
-      --card-2: #163144;
-      --gold: #d4af37;
-      --gold-2: #f0d06b;
+      --surface: #0f2433;
+      --surface-elevated: #163144;
+      --input-bg: #061018;
+      --accent: #d4af37;
+      --accent-strong: #c29b27;
       --text: #f3f7fa;
-      --muted: #9eb3c2;
+      --text-muted: #9eb3c2;
       --ok: #16a34a;
-      --err: #c93b3b;
       --warn: #d4881e;
-      --border: rgba(212,175,55,0.28);
+      --err: #c93b3b;
+      --border: rgba(212,175,55,0.26);
+      --radius-sm: 10px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --ease: 140ms ease;
     }
     * { box-sizing: border-box; font-family: 'Tajawal', sans-serif; }
     body {
       margin: 0;
-      background: radial-gradient(circle at top, #122c3d 0%, var(--bg) 60%);
+      background-color: var(--bg);
       color: var(--text);
       min-height: 100vh;
+      line-height: 1.6;
       padding: clamp(10px, 2.5vw, 18px);
     }
-    .app { max-width: 560px; margin: 0 auto; display: grid; gap: 14px; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .app { max-width: 560px; margin: 0 auto; display: grid; gap: 16px; }
     .top {
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: var(--radius-lg);
       padding: 14px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 10px;
-      box-shadow: 0 10px 26px rgba(0,0,0,0.38);
     }
     .brand { display: flex; align-items: center; gap: 10px; }
-    .logo-svg {
-      width: 50px; height: 50px; flex: 0 0 auto;
-      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.45));
-    }
+    .logo-svg { width: 50px; height: 50px; flex: 0 0 auto; }
     .badge {
-      padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
-      background: rgba(22,163,74,0.16); color: #7ee8a2; border: 1px solid rgba(22,163,74,0.35);
+      min-height: 36px;
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(22,163,74,0.14); color: #86efac; border: 1px solid rgba(22,163,74,0.35);
       white-space: nowrap;
     }
     .badge.off {
-      background: rgba(201,59,59,0.18); color: #f39a9a; border: 1px solid rgba(201,59,59,0.4);
+      background: rgba(201,59,59,0.16); color: #fca5a5; border: 1px solid rgba(201,59,59,0.4);
     }
     .pill {
-      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
-      background: var(--card-2); color: var(--gold-2); border: 1px solid rgba(212,175,55,0.28);
+      display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: var(--surface-elevated); color: var(--accent); border: 1px solid var(--border);
     }
-    .pill.warn { background: rgba(212,136,30,0.22); color: #f7cf79; border-color: rgba(212,136,30,0.38); }
-    .pill.err { background: rgba(201,59,59,0.24); color: #f5a3a3; border-color: rgba(201,59,59,0.4); }
+    .pill.warn { background: rgba(212,136,30,0.18); color: #fcd34d; border-color: rgba(212,136,30,0.38); }
+    .pill.err { background: rgba(201,59,59,0.2); color: #fca5a5; border-color: rgba(201,59,59,0.4); }
     .card {
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: var(--radius-lg);
       padding: 16px;
       display: grid;
-      gap: 12px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+      gap: 14px;
     }
     .tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .tab {
-      background: var(--card-2); color: var(--muted); border: 1px solid var(--border);
-      padding: 10px 8px; border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 13px;
+      min-height: 44px;
+      background: var(--surface-elevated); color: var(--text-muted); border: 1px solid var(--border);
+      padding: 10px 8px; border-radius: var(--radius-md); font-weight: 700; cursor: pointer; font-size: 13px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: background-color var(--ease), color var(--ease), border-color var(--ease);
     }
     .tab.active {
-      background: linear-gradient(135deg, var(--gold-2), var(--gold));
-      color: #07141d; border-color: transparent;
+      background: var(--accent);
+      color: var(--bg); border-color: var(--accent);
     }
-    label { font-size: 13px; color: var(--muted); display: grid; gap: 6px; }
+    label { font-size: 13px; color: var(--text-muted); display: grid; gap: 6px; }
     select, input {
-      width: 100%; background: #061018; color: var(--text);
-      border: 1px solid rgba(212,175,55,0.28); border-radius: 12px; padding: 11px 12px; font-size: 14px;
+      width: 100%; min-height: 44px; background: var(--input-bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: var(--radius-md); padding: 11px 12px; font-size: 14px;
     }
-    select:focus, input:focus { outline: none; border-color: var(--gold); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .btn {
-      width: 100%; border: 0; border-radius: 12px; padding: 12px 14px;
+      width: 100%; min-height: 46px; border: 0; border-radius: var(--radius-md); padding: 12px 14px;
       font-weight: 800; font-size: 15px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      transition: background-color var(--ease), transform var(--ease), opacity var(--ease);
     }
+    .btn:active { transform: scale(0.99); }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-gold { background: linear-gradient(135deg, var(--gold-2), var(--gold)); color: #07141d; }
+    .btn-gold { background: var(--accent); color: var(--bg); }
+    .btn-gold:hover { background: var(--accent-strong); }
     .btn-red { background: var(--err); color: #fff; }
-    .btn-ghost { background: var(--card-2); color: var(--gold-2); border: 1px solid var(--border); }
+    .btn-ghost { background: var(--surface-elevated); color: var(--accent); border: 1px solid var(--border); }
+    .ico { width: 17px; height: 17px; flex: 0 0 auto; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .stat { background: var(--card-2); border: 1px solid rgba(212,175,55,0.18); padding: 12px; border-radius: 12px; }
-    .stat small { color: var(--muted); display: block; }
-    .stat strong { font-size: 18px; color: var(--gold-2); }
+    .stat { background: var(--surface-elevated); border: 1px solid rgba(212,175,55,0.18); padding: 12px; border-radius: var(--radius-md); }
+    .stat small { color: var(--text-muted); display: block; font-size: 12px; }
+    .stat strong { font-size: 18px; color: var(--accent); }
     .ded-card {
-      background: var(--card-2);
+      background: var(--surface-elevated);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: var(--radius-md);
       padding: 12px 14px;
       display: grid;
       gap: 6px;
     }
-    .ded-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .ded-details {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      font-size: 12px;
-      color: var(--muted);
-    }
-    .timer { font-size: 28px; font-weight: 800; text-align: center; letter-spacing: 1px; color: var(--gold-2); }
-    .preview { width: 100%; max-height: 200px; object-fit: contain; background: #061018; border-radius: 12px; border: 1px solid var(--border); display: none; }
-    .photo-meta { font-size: 12px; color: var(--muted); min-height: 16px; }
-    .msg { padding: 10px 12px; border-radius: 12px; font-size: 13px; display: none; }
+    .ded-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .ded-details { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--text-muted); }
+    .timer { font-size: 28px; font-weight: 800; text-align: center; letter-spacing: 1px; color: var(--accent); }
+    .preview { width: 100%; max-height: 200px; object-fit: contain; background: var(--input-bg); border-radius: var(--radius-md); border: 1px solid var(--border); display: none; }
+    .photo-meta { font-size: 12px; color: var(--text-muted); min-height: 16px; }
+    .msg { padding: 10px 12px; border-radius: var(--radius-md); font-size: 13px; display: none; }
     .msg.show { display: block; }
-    .msg.ok { background: rgba(22,163,74,0.18); color: #86efac; border: 1px solid rgba(22,163,74,0.35); }
-    .msg.err { background: rgba(201,59,59,0.2); color: #f5a3a3; border: 1px solid rgba(201,59,59,0.4); }
+    .msg.ok { background: rgba(22,163,74,0.16); color: #86efac; border: 1px solid rgba(22,163,74,0.35); }
+    .msg.err { background: rgba(201,59,59,0.2); color: #fca5a5; border: 1px solid rgba(201,59,59,0.4); }
     .chat-box { max-height: 260px; overflow-y: auto; display: grid; gap: 8px; }
-    .bubble { padding: 10px 12px; border-radius: 12px; background: var(--card-2); border: 1px solid rgba(212,175,55,0.18); font-size: 13px; word-break: break-word; }
-    .bubble.me { background: rgba(212,175,55,0.18); border: 1px solid rgba(212,175,55,0.42); }
+    .bubble { padding: 10px 12px; border-radius: var(--radius-md); background: var(--surface-elevated); border: 1px solid rgba(212,175,55,0.18); font-size: 13px; word-break: break-word; }
+    .bubble.me { background: rgba(212,175,55,0.16); border: 1px solid rgba(212,175,55,0.42); }
     .hidden { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+    }
   </style>
 </head>
 <body>
   <div class="app">
-    <div class="top">
+    <header class="top">
       <div class="brand">
         <svg class="logo-svg" viewBox="0 0 120 120" aria-label="شعار MDT GROUP">
-          <defs>
-            <linearGradient id="mdtGoldDriver" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#f7e08a" />
-              <stop offset="50%" stop-color="#d4af37" />
-              <stop offset="100%" stop-color="#967217" />
-            </linearGradient>
-            <radialGradient id="mdtNavyDriver" cx="50%" cy="35%" r="65%">
-              <stop offset="0%" stop-color="#1d3c4e" />
-              <stop offset="100%" stop-color="#091924" />
-            </radialGradient>
-          </defs>
-          <circle cx="60" cy="60" r="56" fill="url(#mdtGoldDriver)" />
-          <circle cx="60" cy="60" r="50" fill="url(#mdtNavyDriver)" stroke="#f0d06b" stroke-width="2" />
-          <text x="60" y="64" text-anchor="middle" fill="url(#mdtGoldDriver)" font-size="34" font-weight="800" letter-spacing="1">MDT</text>
+          <circle cx="60" cy="60" r="56" fill="#d4af37" />
+          <circle cx="60" cy="60" r="50" fill="#091924" stroke="#f0d06b" stroke-width="2" />
+          <text x="60" y="64" text-anchor="middle" fill="#d4af37" font-size="34" font-weight="800" letter-spacing="1">MDT</text>
           <text x="60" y="87" text-anchor="middle" fill="#f0d06b" font-size="13" font-weight="700" letter-spacing="2">GROUP</text>
         </svg>
         <div>
-          <div style="font-weight:800;color:var(--gold-2)">MDT GROUP — السائقون</div>
-          <div id="driverSub" style="font-size:12px;color:var(--muted)">الورديات: 05:00 صباحاً / 05:00 مساءً</div>
+          <div style="font-weight:800;color:var(--accent)">MDT GROUP — السائقون</div>
+          <div id="driverSub" style="font-size:12px;color:var(--text-muted)">الورديات: 05:00 صباحاً / 05:00 مساءً</div>
         </div>
       </div>
-      <div id="latencyBadge" class="badge off">جاري الاتصال...</div>
-    </div>
+      <div id="latencyBadge" class="badge off" aria-live="polite">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /></svg>
+        <span>جاري الاتصال...</span>
+      </div>
+    </header>
 
-    <div id="toast" class="msg"></div>
+    <div id="toast" class="msg" aria-live="polite"></div>
 
     <div id="loginCard" class="card">
-      <h3 style="margin:0;color:var(--gold-2)">تسجيل دخول السائق</h3>
-      <label>اختر السيارة والشفت
+      <h2 style="margin:0;color:var(--accent);font-size:18px">تسجيل دخول السائق</h2>
+      <label for="slotSelect">اختر السيارة والشفت
         <select id="slotSelect"></select>
       </label>
       <button class="btn btn-gold" onclick="loginDriver()">دخول إلى حسابي</button>
     </div>
 
     <div id="workspace" class="hidden">
-      <div class="tabs" style="margin-bottom:12px">
-        <button class="tab active" data-tab="shift" onclick="switchTab('shift')">الوردية</button>
-        <button class="tab" data-tab="chat" onclick="switchTab('chat')">الدردشة</button>
+      <div class="tabs" style="margin-bottom:14px" role="tablist">
+        <button class="tab active" data-tab="shift" onclick="switchTab('shift')">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+          <span>الوردية</span>
+        </button>
+        <button class="tab" data-tab="chat" onclick="switchTab('chat')">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
+          <span>الدردشة</span>
+        </button>
       </div>
 
       <div id="tab-shift" class="card">
-        <div class="stats">
+        <div class="stats tabular">
           <div class="stat"><small>ساعات الأسبوع (سبت–جمعة)</small><strong id="weekHours">0.00</strong></div>
           <div class="stat"><small>الأجر المقدر</small><strong id="estPay">0</strong></div>
         </div>
 
-        <div id="deductionsBox" class="ded-card">
+        <div id="deductionsBox" class="ded-card tabular">
           <div class="ded-head">
-            <small style="color:var(--muted);font-weight:700">الخصومات المتبقية عليك</small>
-            <strong id="remainingDeduction" style="font-size:18px;color:var(--gold-2)">0</strong>
+            <small style="color:var(--text-muted);font-weight:700">الخصومات المتبقية عليك</small>
+            <strong id="remainingDeduction" style="font-size:18px;color:var(--accent)">0</strong>
           </div>
-          <div id="weeklyDeductionHint" style="font-size:12px;color:var(--muted)">لا يوجد خصم أسبوعي نشط</div>
+          <div id="weeklyDeductionHint" style="font-size:12px;color:var(--text-muted)">لا يوجد خصم أسبوعي نشط</div>
           <div id="deductionsBreakdown" class="ded-details"></div>
         </div>
 
-        <div id="activeShiftBox" class="card hidden" style="background:var(--card-2)">
+        <div id="activeShiftBox" class="card hidden" style="background:var(--surface-elevated)">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
             <strong>الوردية نشطة الآن</strong>
-            <span id="shiftCarLabel" style="color:var(--gold-2);font-size:13px"></span>
+            <span id="shiftCarLabel" style="color:var(--accent);font-size:13px"></span>
           </div>
           <div id="overdueAlert" class="hidden" style="text-align:center"></div>
-          <div id="liveTimer" class="timer">00:00:00</div>
-          <label>صورة عداد النهاية (إلزامية)
+          <div id="liveTimer" class="timer tabular">00:00:00</div>
+          <label for="endPhotoInput">صورة عداد النهاية (إلزامية)
             <input id="endPhotoInput" type="file" accept="image/*" capture="environment" onchange="handlePhoto(this,'end')" />
           </label>
           <div id="endPhotoMeta" class="photo-meta"></div>
@@ -209,9 +210,9 @@
           <button id="endShiftBtn" class="btn btn-red" onclick="endShift()">إنهاء الوردية وحفظ الساعات</button>
         </div>
 
-        <div id="startShiftBox" class="card hidden" style="background:var(--card-2)">
+        <div id="startShiftBox" class="card hidden" style="background:var(--surface-elevated)">
           <strong>بدء وردية جديدة</strong>
-          <label>صورة عداد البداية (إلزامية)
+          <label for="startPhotoInput">صورة عداد البداية (إلزامية)
             <input id="startPhotoInput" type="file" accept="image/*" capture="environment" onchange="handlePhoto(this,'start')" />
           </label>
           <div id="startPhotoMeta" class="photo-meta"></div>
@@ -223,7 +224,7 @@
       </div>
 
       <div id="tab-chat" class="card hidden">
-        <h3 style="margin:0;color:var(--gold-2)">ملاحظات ودردشة مع الإدارة</h3>
+        <h3 style="margin:0;color:var(--accent)">ملاحظات ودردشة مع الإدارة</h3>
         <div id="chatBox" class="chat-box"></div>
         <div style="display:flex;gap:8px">
           <input id="chatInput" type="text" placeholder="اكتب رسالتك..." onkeydown="if(event.key==='Enter')sendChat()" />
@@ -265,18 +266,43 @@
     let lastSlotSig = "";
     let shiftsQueryRef = null;
     let shiftsQueryCb = null;
-    let subscribedDriverKey = "";
+    let subscribedDriverSig = "";
     let deductionsQueryRef = null;
     let deductionsQueryCb = null;
-    let subscribedDeductionsKey = "";
+    let subscribedDeductionsId = "";
     let sendingChat = false;
+
+    function normalizePhone(phone) {
+      return String(phone || "").replace(/\D+/g, "");
+    }
+
+    function computeDriverId(slot, fallbackKey = "") {
+      if (slot?.driverId) return String(slot.driverId);
+      const digits = normalizePhone(slot?.phone);
+      if (digits.length >= 6) return `drv_p_${digits}`;
+      return fallbackKey ? `drv_slot_${fallbackKey}` : "";
+    }
+
+    function getLegacyKey(driver) {
+      if (!driver) return "";
+      return driver.legacyKey || `${driver.carId}_${driver.shift}`;
+    }
+
+    function matchesDriver(record, driver) {
+      if (!record || !driver) return false;
+      const dId = getDriverIdentity(driver);
+      if (record.driverId) return String(record.driverId) === dId;
+      return String(record.driverKey || "") === getLegacyKey(driver);
+    }
+
+    function getDriverIdentity(driver) {
+      if (!driver) return "";
+      return String(driver.driverId || driver.id || "");
+    }
 
     function saveCache() {
       try {
-        localStorage.setItem(CACHE_KEY, JSON.stringify({
-          cars: state.cars,
-          settings: state.settings
-        }));
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ cars: state.cars, settings: state.settings }));
       } catch {}
     }
 
@@ -310,12 +336,13 @@
 
     function monitorConnection() {
       const badge = document.getElementById("latencyBadge");
+      const label = badge.querySelector("span");
       db.ref(".info/connected").on("value", (snap) => {
         if (!snap.val()) {
-          badge.textContent = "غير متصل";
+          label.textContent = "غير متصل";
           badge.className = "badge off";
         } else {
-          badge.textContent = "متصل لحظياً";
+          label.textContent = "متصل لحظياً";
           badge.className = "badge";
         }
       });
@@ -403,65 +430,100 @@
       Object.entries(cars).forEach(([carId, car]) => {
         const labelCar = getCarLabel(car, carId);
         if (car.dayDriver?.name) {
-          opts.push({ id: `${carId}_day`, carId, shift: "day", name: car.dayDriver.name, label: `${labelCar} — نهاري (${car.dayDriver.name})` });
+          const legacyKey = `${carId}_day`;
+          const driverId = computeDriverId(car.dayDriver, legacyKey);
+          opts.push({ id: driverId, driverId, legacyKey, carId, shift: "day", name: car.dayDriver.name, label: `${labelCar} — نهاري (${car.dayDriver.name})` });
         }
         if (car.nightDriver?.name) {
-          opts.push({ id: `${carId}_night`, carId, shift: "night", name: car.nightDriver.name, label: `${labelCar} — ليلي (${car.nightDriver.name})` });
+          const legacyKey = `${carId}_night`;
+          const driverId = computeDriverId(car.nightDriver, legacyKey);
+          opts.push({ id: driverId, driverId, legacyKey, carId, shift: "night", name: car.nightDriver.name, label: `${labelCar} — ليلي (${car.nightDriver.name})` });
         }
       });
-      const sig = opts.map(o => `${o.id}:${o.label}`).join("|");
+      const sig = opts.map(o => `${o.driverId}:${o.label}`).join("|");
       if (sig === lastSlotSig) return;
       lastSlotSig = sig;
-      const prevVal = currentDriver ? JSON.stringify(currentDriver) : sel.value;
+      const currentId = currentDriver ? getDriverIdentity(currentDriver) : "";
       sel.innerHTML = opts.length
         ? opts.map(o => `<option value='${JSON.stringify(o)}'>${o.label}</option>`).join("")
         : `<option value="">لا توجد سيارات مسجلة بعد</option>`;
-      if (prevVal && [...sel.options].some(op => op.value === prevVal)) sel.value = prevVal;
+      if (currentId) {
+        const match = [...sel.options].find(op => {
+          try { return JSON.parse(op.value).driverId === currentId; } catch { return false; }
+        });
+        if (match) sel.value = match.value;
+      }
     }
 
-    function subscribeDriverShifts(driverKey, shiftMode = "night") {
-      const subSig = `${driverKey}|${shiftMode}`;
-      if (!driverKey || subSig === subscribedDriverKey) return;
+    function subscribeDriverShifts(driver, shiftMode = "night") {
+      const driverId = getDriverIdentity(driver);
+      const legacyKey = getLegacyKey(driver);
+      const subSig = `${driverId}|${legacyKey}|${shiftMode}`;
+      if (!driverId || subSig === subscribedDriverSig) return;
       if (shiftsQueryRef && shiftsQueryCb) shiftsQueryRef.off("value", shiftsQueryCb);
-      subscribedDriverKey = subSig;
+      subscribedDriverSig = subSig;
       const weekKey = getWeekKey(Date.now(), { shift: shiftMode });
-      const q = rootRef.child("shifts").orderByChild("driverKey").equalTo(driverKey);
-      const cb = (snap) => {
+
+      const mergeAndRender = (snap) => {
         const all = snap.val() || {};
         const filtered = {};
         Object.entries(all).forEach(([id, sh]) => {
-          if (getShiftWeekKey(sh) === weekKey) filtered[id] = sh;
+          if (matchesDriver(sh, driver) && getShiftWeekKey(sh) === weekKey) filtered[id] = sh;
         });
         state.shifts = filtered;
         if (currentDriver) renderStats();
       };
-      q.on("value", cb, () => {
-        const fallback = rootRef.child("shifts");
-        const fcb = (snap) => {
-          const all = snap.val() || {};
-          const filtered = {};
-          Object.entries(all).forEach(([id, sh]) => {
-            if (sh.driverKey === driverKey && getShiftWeekKey(sh) === weekKey) filtered[id] = sh;
+
+      const q = rootRef.child("shifts").orderByChild("driverId").equalTo(driverId);
+      q.on("value", (snap) => {
+        const byId = snap.val() || {};
+        const filtered = {};
+        Object.entries(byId).forEach(([id, sh]) => {
+          if (getShiftWeekKey(sh) === weekKey) filtered[id] = sh;
+        });
+        // دمج السجلات القديمة المرتبطة بالمقعد فقط إن وجدت
+        rootRef.child("shifts").orderByChild("driverKey").equalTo(legacyKey).once("value", (legacySnap) => {
+          const legacyVal = legacySnap.val() || {};
+          Object.entries(legacyVal).forEach(([id, sh]) => {
+            if (!sh.driverId && getShiftWeekKey(sh) === weekKey) filtered[id] = sh;
           });
           state.shifts = filtered;
           if (currentDriver) renderStats();
-        };
-        fallback.on("value", fcb);
+        }).catch(() => {
+          state.shifts = filtered;
+          if (currentDriver) renderStats();
+        });
+      }, () => {
+        const fallback = rootRef.child("shifts");
+        fallback.on("value", mergeAndRender);
         shiftsQueryRef = fallback;
-        shiftsQueryCb = fcb;
+        shiftsQueryCb = mergeAndRender;
       });
       shiftsQueryRef = q;
-      shiftsQueryCb = cb;
+      shiftsQueryCb = mergeAndRender;
     }
 
-    function subscribeDriverDeductions(driverKey) {
-      if (!driverKey || driverKey === subscribedDeductionsKey) return;
+    function subscribeDriverDeductions(driver) {
+      const driverId = getDriverIdentity(driver);
+      const legacyKey = getLegacyKey(driver);
+      if (!driverId || driverId === subscribedDeductionsId) return;
       if (deductionsQueryRef && deductionsQueryCb) deductionsQueryRef.off("value", deductionsQueryCb);
-      subscribedDeductionsKey = driverKey;
-      const q = rootRef.child("deductions").orderByChild("driverKey").equalTo(driverKey);
+      subscribedDeductionsId = driverId;
+
+      const q = rootRef.child("deductions").orderByChild("driverId").equalTo(driverId);
       const cb = (snap) => {
-        state.deductions = snap.val() || {};
-        if (currentDriver) renderStats();
+        const mine = snap.val() || {};
+        rootRef.child("deductions").orderByChild("driverKey").equalTo(legacyKey).once("value", (legacySnap) => {
+          const legacyVal = legacySnap.val() || {};
+          Object.entries(legacyVal).forEach(([id, d]) => {
+            if (!d?.driverId) mine[id] = d;
+          });
+          state.deductions = mine;
+          if (currentDriver) renderStats();
+        }).catch(() => {
+          state.deductions = mine;
+          if (currentDriver) renderStats();
+        });
       };
       q.on("value", cb, () => {
         const fallback = rootRef.child("deductions");
@@ -469,7 +531,7 @@
           const all = snap.val() || {};
           const mine = {};
           Object.entries(all).forEach(([id, d]) => {
-            if (d?.driverKey === driverKey) mine[id] = d;
+            if (matchesDriver(d, driver)) mine[id] = d;
           });
           state.deductions = mine;
           if (currentDriver) renderStats();
@@ -494,9 +556,11 @@
       if (!raw) return showToast("اختر سائقاً من القائمة", "err");
       try {
         currentDriver = JSON.parse(raw);
+        currentDriver.driverId = getDriverIdentity(currentDriver);
+        currentDriver.id = currentDriver.driverId;
         localStorage.setItem("mdt_driver_session", JSON.stringify(currentDriver));
-        subscribeDriverShifts(currentDriver.id, currentDriver.shift);
-        subscribeDriverDeductions(currentDriver.id);
+        subscribeDriverShifts(currentDriver, currentDriver.shift);
+        subscribeDriverDeductions(currentDriver);
         switchTab("shift");
         renderWorkspace();
       } catch {
@@ -511,11 +575,11 @@
       if (shiftsQueryRef && shiftsQueryCb) shiftsQueryRef.off("value", shiftsQueryCb);
       shiftsQueryRef = null;
       shiftsQueryCb = null;
-      subscribedDriverKey = "";
+      subscribedDriverSig = "";
       if (deductionsQueryRef && deductionsQueryCb) deductionsQueryRef.off("value", deductionsQueryCb);
       deductionsQueryRef = null;
       deductionsQueryCb = null;
-      subscribedDeductionsKey = "";
+      subscribedDeductionsId = "";
       currentDriver = null;
       localStorage.removeItem("mdt_driver_session");
       document.getElementById("activeShiftBox").classList.add("hidden");
@@ -533,17 +597,20 @@
       btn.disabled = true;
       btn.textContent = "جاري بدء الوردية...";
       try {
+        const driverId = getDriverIdentity(currentDriver);
+        const legacyKey = getLegacyKey(currentDriver);
         const carObj = state.cars?.[currentDriver.carId];
         const carLabel = getCarLabel(carObj, currentDriver.carId);
         const carLockRef = rootRef.child(`activeShifts/${currentDriver.carId}`);
         const res = await carLockRef.transaction((curr) => {
-          if (curr && curr.driverKey !== currentDriver.id) return;
+          if (curr && (curr.driverId || curr.driverKey) && curr.driverId !== driverId && curr.driverKey !== legacyKey) return;
           return {
             carId: currentDriver.carId,
             carName: carLabel,
             plate: carObj?.plate || carLabel,
             shift: currentDriver.shift,
-            driverKey: currentDriver.id,
+            driverId,
+            driverKey: legacyKey,
             driverName: currentDriver.name,
             startTime: Date.now(),
             startPhoto: photos.start
@@ -567,7 +634,7 @@
       if (!photos.end) return showToast("يجب التقاط صورة عداد النهاية", "err");
 
       const active = state.activeShifts?.[currentDriver.carId];
-      if (!active || String(active.driverKey || "") !== String(currentDriver.id || "")) {
+      if (!active || !matchesDriver(active, currentDriver)) {
         return showToast("لا توجد وردية نشطة لهذا السائق", "err");
       }
 
@@ -575,6 +642,8 @@
       btn.disabled = true;
       btn.textContent = "جاري الحفظ...";
       try {
+        const driverId = getDriverIdentity(currentDriver);
+        const legacyKey = getLegacyKey(currentDriver);
         const endTime = Date.now();
         const hours = Math.max(0.05, Number(((endTime - active.startTime) / 3600000).toFixed(2)));
         const weekKey = getWeekKey(active.startTime || endTime, { shift: active.shift });
@@ -588,7 +657,8 @@
           carName: carLabel,
           plate: active.plate || carLabel,
           shift: active.shift,
-          driverKey: active.driverKey,
+          driverId: active.driverId || driverId,
+          driverKey: active.driverKey || legacyKey,
           driverName: active.driverName,
           weekKey,
           startTime: active.startTime,
@@ -615,7 +685,7 @@
     function hasActiveDriverShift() {
       if (!currentDriver) return false;
       const active = state.activeShifts?.[currentDriver.carId];
-      return Boolean(active && String(active.driverKey || "") === String(currentDriver.id || "") && active.startTime);
+      return Boolean(active && matchesDriver(active, currentDriver) && active.startTime);
     }
 
     function updateTimer() {
@@ -648,7 +718,7 @@
       const carLabel = getCarLabel(state.cars?.[active.carId], active.carName || active.plate || active.carId);
       document.getElementById("shiftCarLabel").textContent = `${carLabel} (${active.shift === "day" ? "نهاري" : "ليلي"})`;
 
-      const timerKey = `${active.driverKey}:${active.startTime}`;
+      const timerKey = `${active.driverId || active.driverKey}:${active.startTime}`;
       const alertEl = document.getElementById("overdueAlert");
       const tick = () => {
         const sec = Math.max(0, Math.floor((Date.now() - Number(active.startTime)) / 1000));
@@ -688,7 +758,7 @@
 
       let hours = 0;
       Object.values(state.shifts || {}).forEach((sh) => {
-        if (sh.driverKey === currentDriver.id && getShiftWeekKey(sh) === weekKey && !sh.settled) {
+        if (matchesDriver(sh, currentDriver) && getShiftWeekKey(sh) === weekKey && !sh.settled) {
           hours += Number(sh.hours || 0);
         }
       });
@@ -698,7 +768,7 @@
       let remainingDeduction = 0;
       let weeklyDeduction = 0;
       const activeDeductions = Object.values(state.deductions || {}).filter(
-        (d) => d.driverKey === currentDriver.id && d.status === "active"
+        (d) => matchesDriver(d, currentDriver) && d.status === "active"
       );
 
       activeDeductions.forEach((d) => {
@@ -729,8 +799,10 @@
       sendingChat = true;
       btn.disabled = true;
       try {
+        const driverId = getDriverIdentity(currentDriver);
+        const legacyKey = getLegacyKey(currentDriver);
         const ref = rootRef.child("chat").push();
-        await ref.set({ id: ref.key, sender: "driver", driverKey: currentDriver.id, driverName: currentDriver.name, text, createdAt: Date.now() });
+        await ref.set({ id: ref.key, sender: "driver", driverId, driverKey: legacyKey, driverName: currentDriver.name, text, createdAt: Date.now() });
         input.value = "";
       } finally {
         sendingChat = false;
@@ -741,11 +813,11 @@
     function renderChat() {
       if (!currentDriver) return;
       const msgs = Object.values(state.chat || {})
-        .filter(m => m.driverKey === currentDriver.id)
+        .filter(m => matchesDriver(m, currentDriver))
         .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
       document.getElementById("chatBox").innerHTML = msgs.map(m =>
         `<div class="bubble ${m.sender === "driver" ? "me" : ""}"><strong>${m.sender === "driver" ? "أنا" : (m.senderName || "الإدارة")}:</strong> ${m.text || ""}</div>`
-      ).join("") || `<div style="color:var(--muted);font-size:13px">ابدأ المحادثة مع الإدارة</div>`;
+      ).join("") || `<div style="color:var(--text-muted);font-size:13px">ابدأ المحادثة مع الإدارة</div>`;
     }
 
     function renderWorkspace() {
@@ -792,8 +864,10 @@
         const car = state.cars?.[currentDriver.carId];
         const slot = currentDriver.shift === "day" ? car?.dayDriver : car?.nightDriver;
         if (slot?.name) currentDriver.name = slot.name;
-        subscribeDriverShifts(currentDriver.id, currentDriver.shift);
-        subscribeDriverDeductions(currentDriver.id);
+        const resolvedId = computeDriverId(slot, `${currentDriver.carId}_${currentDriver.shift}`);
+        if (resolvedId) { currentDriver.driverId = resolvedId; currentDriver.id = resolvedId; }
+        subscribeDriverShifts(currentDriver, currentDriver.shift);
+        subscribeDriverDeductions(currentDriver);
         scheduleRender();
       }
     });
