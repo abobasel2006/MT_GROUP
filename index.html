@@ -55,7 +55,7 @@
       white-space: nowrap;
     }
     .badge.off {
-      background: rgba(201,59,59,0.18); color: #f39a9a; border-color: rgba(201,59,59,0.4);
+      background: rgba(201,59,59,0.18); color: #f39a9a; border: 1px solid rgba(201,59,59,0.4);
     }
     .pill {
       display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
@@ -91,6 +91,7 @@
       width: 100%; border: 0; border-radius: 12px; padding: 12px 14px;
       font-weight: 800; font-size: 15px; cursor: pointer;
     }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-gold { background: linear-gradient(135deg, var(--gold-2), var(--gold)); color: #07141d; }
     .btn-red { background: var(--err); color: #fff; }
     .btn-ghost { background: var(--card-2); color: var(--gold-2); border: 1px solid var(--border); }
@@ -226,7 +227,7 @@
         <div id="chatBox" class="chat-box"></div>
         <div style="display:flex;gap:8px">
           <input id="chatInput" type="text" placeholder="اكتب رسالتك..." onkeydown="if(event.key==='Enter')sendChat()" />
-          <button class="btn btn-gold" style="width:auto;padding:0 18px" onclick="sendChat()">إرسال</button>
+          <button id="chatSendBtn" class="btn btn-gold" style="width:auto;padding:0 18px" onclick="sendChat()">إرسال</button>
         </div>
       </div>
     </div>
@@ -234,6 +235,7 @@
 
   <script>
     const ROOT_PATH = "mdt_taxi";
+    const CACHE_KEY = "mdt_driver_cache_v1";
     const OVERDUE_WARN_HOURS = 13;
     const OVERDUE_CRIT_HOURS = 16;
 
@@ -252,11 +254,51 @@
     const db = firebase.database();
     const rootRef = db.ref(ROOT_PATH);
 
-    let state = { cars: {}, shifts: {}, activeShifts: {}, advances: {}, deductions: {}, chat: {}, settings: { defaultRate: 1000 } };
+    const state = { cars: {}, shifts: {}, activeShifts: {}, advances: {}, deductions: {}, chat: {}, settings: { defaultRate: 1000 } };
     let currentDriver = null;
     let photos = { start: "", end: "" };
     let timerInterval = null;
+    let activeTimerKey = "";
     let toastTimeout = null;
+    let activeTabName = "shift";
+    let renderScheduled = false;
+    let lastSlotSig = "";
+    let shiftsQueryRef = null;
+    let shiftsQueryCb = null;
+    let subscribedDriverKey = "";
+    let deductionsQueryRef = null;
+    let deductionsQueryCb = null;
+    let subscribedDeductionsKey = "";
+    let sendingChat = false;
+
+    function saveCache() {
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({
+          cars: state.cars,
+          settings: state.settings
+        }));
+      } catch {}
+    }
+
+    function loadCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed?.cars) state.cars = parsed.cars;
+        if (parsed?.settings?.defaultRate) state.settings = { defaultRate: Number(parsed.settings.defaultRate) || 1000 };
+      } catch {}
+    }
+
+    function scheduleRender() {
+      if (renderScheduled) return;
+      renderScheduled = true;
+      requestAnimationFrame(() => {
+        renderScheduled = false;
+        if (!currentDriver) return;
+        renderWorkspace();
+      });
+    }
 
     function showToast(text, type = "ok") {
       const el = document.getElementById("toast");
@@ -266,20 +308,16 @@
       toastTimeout = setTimeout(() => { el.className = "msg"; }, 3500);
     }
 
-    function monitorLatency() {
+    function monitorConnection() {
       const badge = document.getElementById("latencyBadge");
       db.ref(".info/connected").on("value", (snap) => {
         if (!snap.val()) {
           badge.textContent = "غير متصل";
           badge.className = "badge off";
-          return;
-        }
-        const t0 = performance.now();
-        rootRef.child("settings/defaultRate").once("value").then(() => {
-          const ms = Math.max(1, Math.round(performance.now() - t0));
-          badge.textContent = `متصل • ${ms}ms`;
+        } else {
+          badge.textContent = "متصل لحظياً";
           badge.className = "badge";
-        });
+        }
       });
     }
 
@@ -303,9 +341,7 @@
       const d = new Date(value);
       const isNight = options.shift === "night";
       const isSaturdayEarly = d.getDay() === 6 && (d.getHours() < 5 || (d.getHours() === 5 && d.getMinutes() < 30));
-      if (isNight && isSaturdayEarly) {
-        d.setDate(d.getDate() - 1);
-      }
+      if (isNight && isSaturdayEarly) d.setDate(d.getDate() - 1);
       return d;
     }
 
@@ -329,13 +365,13 @@
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement("canvas");
-          const maxW = 900;
+          const maxW = 680;
           const scale = Math.min(1, maxW / img.width);
           canvas.width = Math.max(1, Math.round(img.width * scale));
           canvas.height = Math.max(1, Math.round(img.height * scale));
           const ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          const b64 = canvas.toDataURL("image/jpeg", 0.65);
+          const b64 = canvas.toDataURL("image/jpeg", 0.5);
           const approxKB = Math.round((b64.length * 3) / 4 / 1024);
           cb(b64, approxKB);
         };
@@ -348,15 +384,15 @@
       const file = input.files?.[0];
       if (!file) return;
       const metaEl = document.getElementById(kind === "start" ? "startPhotoMeta" : "endPhotoMeta");
-      metaEl.textContent = "جاري ضغط الصورة...";
+      metaEl.textContent = "جاري ضغط الصورة وتجهيزها...";
       compressBase64(file, (b64, approxKB) => {
         photos[kind] = b64;
         const img = document.getElementById(kind === "start" ? "startPreview" : "endPreview");
         img.src = b64;
         img.style.display = "block";
-        metaEl.textContent = approxKB > 450
-          ? `حجم تقريبي: ${approxKB} KB (يفضل صورة أوضح وأصغر)`
-          : `جاهزة • حجم تقريبي: ${approxKB} KB`;
+        metaEl.textContent = approxKB > 350
+          ? `جاهزة • حجم تقريبي: ${approxKB} KB (يفضل صورة أوضح وأصغر)`
+          : `جاهزة للرفع • حجم تقريبي: ${approxKB} KB`;
       });
     }
 
@@ -373,6 +409,9 @@
           opts.push({ id: `${carId}_night`, carId, shift: "night", name: car.nightDriver.name, label: `${labelCar} — ليلي (${car.nightDriver.name})` });
         }
       });
+      const sig = opts.map(o => `${o.id}:${o.label}`).join("|");
+      if (sig === lastSlotSig) return;
+      lastSlotSig = sig;
       const prevVal = currentDriver ? JSON.stringify(currentDriver) : sel.value;
       sel.innerHTML = opts.length
         ? opts.map(o => `<option value='${JSON.stringify(o)}'>${o.label}</option>`).join("")
@@ -380,9 +419,74 @@
       if (prevVal && [...sel.options].some(op => op.value === prevVal)) sel.value = prevVal;
     }
 
+    function subscribeDriverShifts(driverKey, shiftMode = "night") {
+      const subSig = `${driverKey}|${shiftMode}`;
+      if (!driverKey || subSig === subscribedDriverKey) return;
+      if (shiftsQueryRef && shiftsQueryCb) shiftsQueryRef.off("value", shiftsQueryCb);
+      subscribedDriverKey = subSig;
+      const weekKey = getWeekKey(Date.now(), { shift: shiftMode });
+      const q = rootRef.child("shifts").orderByChild("driverKey").equalTo(driverKey);
+      const cb = (snap) => {
+        const all = snap.val() || {};
+        const filtered = {};
+        Object.entries(all).forEach(([id, sh]) => {
+          if (getShiftWeekKey(sh) === weekKey) filtered[id] = sh;
+        });
+        state.shifts = filtered;
+        if (currentDriver) renderStats();
+      };
+      q.on("value", cb, () => {
+        const fallback = rootRef.child("shifts");
+        const fcb = (snap) => {
+          const all = snap.val() || {};
+          const filtered = {};
+          Object.entries(all).forEach(([id, sh]) => {
+            if (sh.driverKey === driverKey && getShiftWeekKey(sh) === weekKey) filtered[id] = sh;
+          });
+          state.shifts = filtered;
+          if (currentDriver) renderStats();
+        };
+        fallback.on("value", fcb);
+        shiftsQueryRef = fallback;
+        shiftsQueryCb = fcb;
+      });
+      shiftsQueryRef = q;
+      shiftsQueryCb = cb;
+    }
+
+    function subscribeDriverDeductions(driverKey) {
+      if (!driverKey || driverKey === subscribedDeductionsKey) return;
+      if (deductionsQueryRef && deductionsQueryCb) deductionsQueryRef.off("value", deductionsQueryCb);
+      subscribedDeductionsKey = driverKey;
+      const q = rootRef.child("deductions").orderByChild("driverKey").equalTo(driverKey);
+      const cb = (snap) => {
+        state.deductions = snap.val() || {};
+        if (currentDriver) renderStats();
+      };
+      q.on("value", cb, () => {
+        const fallback = rootRef.child("deductions");
+        const fcb = (snap) => {
+          const all = snap.val() || {};
+          const mine = {};
+          Object.entries(all).forEach(([id, d]) => {
+            if (d?.driverKey === driverKey) mine[id] = d;
+          });
+          state.deductions = mine;
+          if (currentDriver) renderStats();
+        };
+        fallback.on("value", fcb);
+        deductionsQueryRef = fallback;
+        deductionsQueryCb = fcb;
+      });
+      deductionsQueryRef = q;
+      deductionsQueryCb = cb;
+    }
+
     function switchTab(name) {
+      activeTabName = name;
       document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
       ["shift", "chat"].forEach(k => document.getElementById(`tab-${k}`).classList.toggle("hidden", k !== name));
+      if (name === "chat") renderChat();
     }
 
     function loginDriver() {
@@ -391,6 +495,8 @@
       try {
         currentDriver = JSON.parse(raw);
         localStorage.setItem("mdt_driver_session", JSON.stringify(currentDriver));
+        subscribeDriverShifts(currentDriver.id, currentDriver.shift);
+        subscribeDriverDeductions(currentDriver.id);
         switchTab("shift");
         renderWorkspace();
       } catch {
@@ -400,6 +506,16 @@
 
     function logoutDriver() {
       clearInterval(timerInterval);
+      timerInterval = null;
+      activeTimerKey = "";
+      if (shiftsQueryRef && shiftsQueryCb) shiftsQueryRef.off("value", shiftsQueryCb);
+      shiftsQueryRef = null;
+      shiftsQueryCb = null;
+      subscribedDriverKey = "";
+      if (deductionsQueryRef && deductionsQueryCb) deductionsQueryRef.off("value", deductionsQueryCb);
+      deductionsQueryRef = null;
+      deductionsQueryCb = null;
+      subscribedDeductionsKey = "";
       currentDriver = null;
       localStorage.removeItem("mdt_driver_session");
       document.getElementById("activeShiftBox").classList.add("hidden");
@@ -415,6 +531,7 @@
 
       const btn = document.getElementById("startShiftBtn");
       btn.disabled = true;
+      btn.textContent = "جاري بدء الوردية...";
       try {
         const carObj = state.cars?.[currentDriver.carId];
         const carLabel = getCarLabel(carObj, currentDriver.carId);
@@ -433,9 +550,7 @@
           };
         });
 
-        if (!res.committed) {
-          return showToast("السيارة في وردية نشطة مع سائق آخر حالياً", "err");
-        }
+        if (!res.committed) return showToast("السيارة في وردية نشطة مع سائق آخر حالياً", "err");
         photos.start = "";
         document.getElementById("startPreview").style.display = "none";
         document.getElementById("startPhotoInput").value = "";
@@ -443,6 +558,7 @@
         showToast("تم بدء الوردية بنجاح");
       } finally {
         btn.disabled = false;
+        btn.textContent = "بدء الوردية";
       }
     }
 
@@ -457,6 +573,7 @@
 
       const btn = document.getElementById("endShiftBtn");
       btn.disabled = true;
+      btn.textContent = "جاري الحفظ...";
       try {
         const endTime = Date.now();
         const hours = Math.max(0.05, Number(((endTime - active.startTime) / 3600000).toFixed(2)));
@@ -491,31 +608,39 @@
         showToast(`تم إنهاء الوردية وحفظ ${hours} ساعة`);
       } finally {
         btn.disabled = false;
+        btn.textContent = "إنهاء الوردية وحفظ الساعات";
       }
     }
 
+    function hasActiveDriverShift() {
+      if (!currentDriver) return false;
+      const active = state.activeShifts?.[currentDriver.carId];
+      return Boolean(active && String(active.driverKey || "") === String(currentDriver.id || "") && active.startTime);
+    }
+
     function updateTimer() {
-      clearInterval(timerInterval);
       const startBox = document.getElementById("startShiftBox");
       const activeBox = document.getElementById("activeShiftBox");
 
       if (!currentDriver) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        activeTimerKey = "";
         activeBox.classList.add("hidden");
         startBox.classList.add("hidden");
         return;
       }
 
       const active = state.activeShifts?.[currentDriver.carId];
-      const isMine = Boolean(
-        active &&
-        String(active.driverKey || "") === String(currentDriver.id || "") &&
-        active.startTime
-      );
+      const isMine = hasActiveDriverShift();
 
       activeBox.classList.toggle("hidden", !isMine);
       startBox.classList.toggle("hidden", isMine);
 
       if (!isMine) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        activeTimerKey = "";
         document.getElementById("overdueAlert").className = "hidden";
         return;
       }
@@ -523,6 +648,7 @@
       const carLabel = getCarLabel(state.cars?.[active.carId], active.carName || active.plate || active.carId);
       document.getElementById("shiftCarLabel").textContent = `${carLabel} (${active.shift === "day" ? "نهاري" : "ليلي"})`;
 
+      const timerKey = `${active.driverKey}:${active.startTime}`;
       const alertEl = document.getElementById("overdueAlert");
       const tick = () => {
         const sec = Math.max(0, Math.floor((Date.now() - Number(active.startTime)) / 1000));
@@ -542,8 +668,15 @@
           alertEl.className = "hidden";
         }
       };
-      tick();
-      timerInterval = setInterval(tick, 1000);
+
+      if (timerKey !== activeTimerKey || !timerInterval) {
+        clearInterval(timerInterval);
+        activeTimerKey = timerKey;
+        tick();
+        timerInterval = setInterval(tick, 1000);
+      } else {
+        tick();
+      }
     }
 
     function renderStats() {
@@ -576,9 +709,7 @@
 
       document.getElementById("remainingDeduction").textContent = remainingDeduction.toLocaleString();
       document.getElementById("weeklyDeductionHint").textContent =
-        weeklyDeduction > 0
-          ? `الخصم الأسبوعي المحدد: ${weeklyDeduction.toLocaleString()}`
-          : "لا يوجد خصم أسبوعي نشط";
+        weeklyDeduction > 0 ? `الخصم الأسبوعي المحدد: ${weeklyDeduction.toLocaleString()}` : "لا يوجد خصم أسبوعي نشط";
 
       document.getElementById("deductionsBreakdown").innerHTML = activeDeductions.map((d) => {
         const rem = Math.max(0, Number(d.remainingAmount ?? d.totalAmount ?? 0));
@@ -590,20 +721,21 @@
     }
 
     async function sendChat() {
-      if (!currentDriver) return;
+      if (!currentDriver || sendingChat) return;
       const input = document.getElementById("chatInput");
+      const btn = document.getElementById("chatSendBtn");
       const text = input.value.trim();
       if (!text) return;
-      const ref = rootRef.child("chat").push();
-      await ref.set({
-        id: ref.key,
-        sender: "driver",
-        driverKey: currentDriver.id,
-        driverName: currentDriver.name,
-        text,
-        createdAt: Date.now()
-      });
-      input.value = "";
+      sendingChat = true;
+      btn.disabled = true;
+      try {
+        const ref = rootRef.child("chat").push();
+        await ref.set({ id: ref.key, sender: "driver", driverKey: currentDriver.id, driverName: currentDriver.name, text, createdAt: Date.now() });
+        input.value = "";
+      } finally {
+        sendingChat = false;
+        btn.disabled = false;
+      }
     }
 
     function renderChat() {
@@ -622,18 +754,31 @@
       document.getElementById("loginCard").classList.add("hidden");
       document.getElementById("workspace").classList.remove("hidden");
       document.getElementById("driverSub").textContent = `${currentDriver.name} • ${carLabel} (${currentDriver.shift === "day" ? "نهاري" : "ليلي"})`;
-      if (!document.querySelector(".tab.active")) switchTab("shift");
       updateTimer();
       renderStats();
-      renderChat();
+      if (activeTabName === "chat") renderChat();
     }
 
-    monitorLatency();
-    rootRef.on("value", (snap) => {
-      state = Object.assign(
-        { cars: {}, shifts: {}, activeShifts: {}, advances: {}, deductions: {}, chat: {}, settings: { defaultRate: 1000 } },
-        snap.val() || {}
-      );
+    window.addEventListener("beforeunload", (e) => {
+      if (hasActiveDriverShift()) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    });
+
+    loadCache();
+    buildSlots();
+    monitorConnection();
+
+    rootRef.child("settings/defaultRate").on("value", (snap) => {
+      state.settings = { defaultRate: Number(snap.val()) || 1000 };
+      saveCache();
+      scheduleRender();
+    });
+
+    rootRef.child("cars").on("value", (snap) => {
+      state.cars = snap.val() || {};
+      saveCache();
       buildSlots();
 
       if (!currentDriver) {
@@ -647,8 +792,20 @@
         const car = state.cars?.[currentDriver.carId];
         const slot = currentDriver.shift === "day" ? car?.dayDriver : car?.nightDriver;
         if (slot?.name) currentDriver.name = slot.name;
-        renderWorkspace();
+        subscribeDriverShifts(currentDriver.id, currentDriver.shift);
+        subscribeDriverDeductions(currentDriver.id);
+        scheduleRender();
       }
+    });
+
+    rootRef.child("activeShifts").on("value", (snap) => {
+      state.activeShifts = snap.val() || {};
+      scheduleRender();
+    });
+
+    rootRef.child("chat").limitToLast(50).on("value", (snap) => {
+      state.chat = snap.val() || {};
+      if (activeTabName === "chat") renderChat();
     });
   </script>
 </body>
