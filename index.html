@@ -60,6 +60,7 @@
     .chat-box { max-height: 260px; overflow-y: auto; display: grid; gap: 8px; }
     .bubble { padding: 10px 12px; border-radius: var(--radius-md); background: var(--surface-elevated); border: 1px solid rgba(212,175,55,0.18); font-size: 13px; word-break: break-word; }
     .bubble.me { background: rgba(212,175,55,0.16); border: 1px solid rgba(212,175,55,0.42); }
+    .hint { font-size: 12px; color: var(--text-muted); }
     .hidden { display: none !important; }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
   </style>
@@ -89,10 +90,16 @@
 
     <div id="loginCard" class="card">
       <h2 style="margin:0;color:var(--accent);font-size:18px">تسجيل دخول السائق</h2>
-      <label for="slotSelect">اختر السيارة والشفت
-        <select id="slotSelect"></select>
+      <label for="slotSelect">1. اختر اسمك والسيارة
+        <select id="slotSelect" onchange="onSlotSelected()"></select>
       </label>
-      <button class="btn btn-gold" onclick="loginDriver()">دخول إلى حسابي</button>
+      <div id="passwordBox" class="hidden" style="display:grid;gap:8px">
+        <label for="driverPassInput">2. كلمة المرور
+          <input id="driverPassInput" type="password" autocomplete="off" placeholder="أدخل كلمة المرور المحددة من الإدارة" onkeydown="if(event.key==='Enter')loginDriver()" />
+        </label>
+        <div id="passStatusHint" class="hint"></div>
+        <button class="btn btn-gold" onclick="loginDriver()">دخول إلى حسابي</button>
+      </div>
     </div>
 
     <div id="workspace" class="hidden">
@@ -202,6 +209,11 @@
       if (record.driverId) return String(record.driverId) === dId;
       return String(record.driverKey || "") === getLegacyKey(driver);
     }
+    function getSlotPassword(carId, shift) {
+      const car = state.cars?.[carId];
+      const slot = shift === "day" ? car?.dayDriver : car?.nightDriver;
+      return String(slot?.password || "").trim();
+    }
 
     function saveCache() { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ cars: state.cars, settings: state.settings })); } catch {} }
     function loadCache() {
@@ -275,17 +287,32 @@
       const sel = document.getElementById("slotSelect"), opts = [];
       Object.entries(state.cars || {}).forEach(([carId, car]) => {
         const labelCar = getCarLabel(car, carId);
-        if (car.dayDriver?.name) { const lk = `${carId}_day`, dId = computeDriverId(car.dayDriver, lk); opts.push({ id: dId, driverId: dId, legacyKey: lk, carId, shift: "day", name: car.dayDriver.name, label: `${labelCar} — نهاري (${car.dayDriver.name})` }); }
-        if (car.nightDriver?.name) { const lk = `${carId}_night`, dId = computeDriverId(car.nightDriver, lk); opts.push({ id: dId, driverId: dId, legacyKey: lk, carId, shift: "night", name: car.nightDriver.name, label: `${labelCar} — ليلي (${car.nightDriver.name})` }); }
+        if (car.dayDriver?.name) { const lk = `${carId}_day`, dId = computeDriverId(car.dayDriver, lk); opts.push({ id: dId, driverId: dId, legacyKey: lk, carId, shift: "day", name: car.dayDriver.name, label: `${car.dayDriver.name} — ${labelCar} (نهاري)` }); }
+        if (car.nightDriver?.name) { const lk = `${carId}_night`, dId = computeDriverId(car.nightDriver, lk); opts.push({ id: dId, driverId: dId, legacyKey: lk, carId, shift: "night", name: car.nightDriver.name, label: `${car.nightDriver.name} — ${labelCar} (ليلي)` }); }
       });
+      opts.sort((a, b) => a.name.localeCompare(b.name, "ar"));
       const sig = opts.map(o => `${o.driverId}:${o.label}`).join("|");
       if (sig === lastSlotSig) return; lastSlotSig = sig;
-      const currentId = currentDriver ? getDriverIdentity(currentDriver) : "";
-      sel.innerHTML = opts.length ? opts.map(o => `<option value='${JSON.stringify(o)}'>${o.label}</option>`).join("") : `<option value="">لا توجد سيارات مسجلة بعد</option>`;
-      if (currentId) {
-        const match = [...sel.options].find(op => { try { return JSON.parse(op.value).driverId === currentId; } catch { return false; } });
-        if (match) sel.value = match.value;
-      }
+      const prevVal = sel.value;
+      sel.innerHTML = `<option value="">-- اختر اسمك --</option>` + opts.map(o => `<option value='${JSON.stringify(o)}'>${o.label}</option>`).join("");
+      if (prevVal && [...sel.options].some(op => op.value === prevVal)) sel.value = prevVal;
+      else if (!currentDriver) document.getElementById("passwordBox").classList.add("hidden");
+    }
+
+    function onSlotSelected() {
+      const raw = document.getElementById("slotSelect").value;
+      const passBox = document.getElementById("passwordBox");
+      const passInput = document.getElementById("driverPassInput");
+      const hint = document.getElementById("passStatusHint");
+      passInput.value = "";
+      if (!raw) { passBox.classList.add("hidden"); hint.textContent = ""; return; }
+      try {
+        const picked = JSON.parse(raw);
+        const expectedPass = getSlotPassword(picked.carId, picked.shift);
+        passBox.classList.remove("hidden");
+        hint.textContent = expectedPass ? "هذا الحساب محمي بكلمة مرور من الإدارة." : "لم يتم تعيين كلمة مرور لهذا الحساب بعد — يمكنك الدخول مباشرة.";
+        passInput.focus();
+      } catch { passBox.classList.add("hidden"); }
     }
 
     function subscribeDriverShifts(driver, shiftMode = "night") {
@@ -340,25 +367,35 @@
     }
 
     function loginDriver() {
-      const raw = document.getElementById("slotSelect").value; if (!raw) return showToast("اختر سائقاً من القائمة", "err");
+      const raw = document.getElementById("slotSelect").value; if (!raw) return showToast("اختر اسمك من القائمة أولاً", "err");
+      const enteredPass = document.getElementById("driverPassInput").value.trim();
       try {
-        currentDriver = JSON.parse(raw); currentDriver.driverId = getDriverIdentity(currentDriver); currentDriver.id = currentDriver.driverId;
-        localStorage.setItem("mdt_driver_session", JSON.stringify(currentDriver));
+        const picked = JSON.parse(raw);
+        const expectedPass = getSlotPassword(picked.carId, picked.shift);
+        if (expectedPass && enteredPass !== expectedPass) return showToast("كلمة المرور غير صحيحة", "err");
+        currentDriver = { ...picked, authPass: expectedPass };
+        currentDriver.driverId = getDriverIdentity(currentDriver);
+        currentDriver.id = currentDriver.driverId;
+        document.getElementById("driverPassInput").value = "";
         subscribeDriverShifts(currentDriver, currentDriver.shift); subscribeDriverDeductions(currentDriver);
         switchTab("shift"); renderWorkspace();
       } catch { showToast("تعذر قراءة بيانات السائق", "err"); }
     }
 
-    function logoutDriver() {
+    function logoutDriver(message = "") {
       clearInterval(timerInterval); timerInterval = null; activeTimerKey = "";
       if (shiftsQueryRef && shiftsQueryCb) shiftsQueryRef.off("value", shiftsQueryCb);
       shiftsQueryRef = null; shiftsQueryCb = null; subscribedDriverSig = "";
       if (deductionsQueryRef && deductionsQueryCb) deductionsQueryRef.off("value", deductionsQueryCb);
       deductionsQueryRef = null; deductionsQueryCb = null; subscribedDeductionsId = "";
       currentDriver = null; localStorage.removeItem("mdt_driver_session");
+      document.getElementById("slotSelect").value = "";
+      document.getElementById("driverPassInput").value = "";
+      document.getElementById("passwordBox").classList.add("hidden");
       document.getElementById("activeShiftBox").classList.add("hidden"); document.getElementById("startShiftBox").classList.add("hidden");
       document.getElementById("workspace").classList.add("hidden"); document.getElementById("loginCard").classList.remove("hidden");
       document.getElementById("driverSub").textContent = "الورديات: 05:00 صباحاً / 05:00 مساءً";
+      if (message) showToast(message, "err");
     }
 
     async function startShift() {
@@ -490,17 +527,25 @@
 
     window.addEventListener("beforeunload", (e) => { if (hasActiveDriverShift()) { e.preventDefault(); e.returnValue = ""; } });
 
+    localStorage.removeItem("mdt_driver_session");
     loadCache(); buildSlots(); monitorConnection();
     rootRef.child("settings/defaultRate").on("value", (snap) => { state.settings = { defaultRate: Number(snap.val()) || 1000 }; saveCache(); scheduleRender(); });
     rootRef.child("cars").on("value", (snap) => {
       state.cars = snap.val() || {}; saveCache(); buildSlots();
-      if (!currentDriver) { const saved = localStorage.getItem("mdt_driver_session"); if (saved) { try { currentDriver = JSON.parse(saved); } catch { localStorage.removeItem("mdt_driver_session"); } } }
       if (currentDriver) {
         const slot = currentDriver.shift === "day" ? state.cars?.[currentDriver.carId]?.dayDriver : state.cars?.[currentDriver.carId]?.nightDriver;
+        const expectedPass = String(slot?.password || "").trim();
+        if (expectedPass && currentDriver.authPass !== expectedPass) {
+          logoutDriver("تم تغيير كلمة المرور من الإدارة، يرجى تسجيل الدخول مجدداً");
+          return;
+        }
+        currentDriver.authPass = expectedPass;
         if (slot?.name) currentDriver.name = slot.name;
         const resolvedId = computeDriverId(slot, `${currentDriver.carId}_${currentDriver.shift}`);
         if (resolvedId) { currentDriver.driverId = resolvedId; currentDriver.id = resolvedId; }
         subscribeDriverShifts(currentDriver, currentDriver.shift); subscribeDriverDeductions(currentDriver); scheduleRender();
+      } else if (document.getElementById("slotSelect").value) {
+        onSlotSelected();
       }
     });
     rootRef.child("activeShifts").on("value", (snap) => { state.activeShifts = snap.val() || {}; scheduleRender(); });
